@@ -425,6 +425,8 @@ class App {
 window.addEventListener('DOMContentLoaded', () => {
   try {
     window.__app = new App();
+    const boot = document.getElementById('boot');
+    if (boot && !boot.dataset.err) boot.remove();
   } catch (e) {
     console.error(e);
     document.body.innerHTML = `<div style="color:#fff;padding:40px;font-family:sans-serif"><h2>Não foi possível iniciar o jogo</h2><p>${e.message}</p><p>Verifique se o navegador suporta WebGL.</p></div>`;

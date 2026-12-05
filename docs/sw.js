@@ -1,7 +1,7 @@
 // Service worker: guarda o jogo no celular para abrir rápido (e sem internet no modo 1 jogador).
 // Estratégia "rede primeiro": quando há internet, sempre pega a versão nova.
-const CACHE = 'jpcart-mxaxhye3';
-const FILES = ["./","index.html","controller.html","styles.css?v=mxaxhye3","controller.css?v=mxaxhye3","game.js?v=mxaxhye3","controller.js?v=mxaxhye3","manifest.webmanifest","icons/icon-180.png","icons/icon-192.png","icons/icon-512-maskable.png","icons/icon-512.png"];
+const CACHE = 'jpcart-mxaxstmf';
+const FILES = ["./","index.html","controller.html","styles.css?v=mxaxstmf","controller.css?v=mxaxstmf","game.js?v=mxaxstmf","controller.js?v=mxaxstmf","manifest.webmanifest","icons/icon-180.png","icons/icon-192.png","icons/icon-512-maskable.png","icons/icon-512.png"];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

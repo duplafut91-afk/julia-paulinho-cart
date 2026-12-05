@@ -31,6 +31,20 @@
   <div id="audio-hint" class="hidden">🔇 Toque na tela para ativar o som</div>
 </div>
 <div id="rotate-hint"><div>📱↻</div><p>Gire o celular para a horizontal</p></div>
+<div id="boot" style="position:fixed;left:0;right:0;bottom:12px;z-index:99;color:#fff;font:600 15px sans-serif;text-align:center;pointer-events:none">Carregando o jogo…</div>
+<script>
+// Diagnóstico: se algo der errado no celular, o erro aparece na tela (em vez de ficar tudo preto)
+(function () {
+  function show(msg) {
+    var b = document.getElementById('boot'); if (!b) { b = document.createElement('div'); b.id = 'boot'; document.body.appendChild(b); }
+    b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#b3122e;color:#fff;font:600 13px sans-serif;padding:10px;border-radius:10px;white-space:pre-wrap;max-height:45%;overflow:auto';
+    b.textContent = (b.dataset.err ? b.textContent + '\n' : 'ERRO (mande um print): ') + msg; b.dataset.err = 1;
+  }
+  window.addEventListener('error', function (e) { show((e.message || 'falha ao carregar ' + ((e.target && e.target.src) || '')) + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno + ':' + e.colno : '')); }, true);
+  window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e.reason && (e.reason.message || e.reason))); });
+  setTimeout(function () { var b = document.getElementById('boot'); if (b && !b.dataset.err && !window.__app) show('o jogo não iniciou em 15 s (game.js não carregou?)'); }, 15000);
+})();
+</script>
 <script src="game.js"></script>
 </body>
 </html>
