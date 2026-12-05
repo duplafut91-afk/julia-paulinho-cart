@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <title>Julia e Paulinho Cart</title>
-<link rel="stylesheet" href="styles.css?v=mxaxstmf">
+<link rel="stylesheet" href="styles.css?v=mxaxv817">
 </head>
 <body>
 <div id="game"></div>
@@ -37,7 +37,7 @@
 (function () {
   function show(msg) {
     var b = document.getElementById('boot'); if (!b) { b = document.createElement('div'); b.id = 'boot'; document.body.appendChild(b); }
-    b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#b3122e;color:#fff;font:600 13px sans-serif;padding:10px;border-radius:10px;white-space:pre-wrap;max-height:45%;overflow:auto';
+    b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#b3122e;color:#fff;font:600 13px sans-serif;padding:10px;border-radius:10px;white-space:pre-wrap;word-break:break-all;max-height:45%;overflow:auto';
     b.textContent = (b.dataset.err ? b.textContent + '\n' : 'ERRO (mande um print): ') + msg; b.dataset.err = 1;
   }
   window.addEventListener('error', function (e) { show((e.message || 'falha ao carregar ' + ((e.target && e.target.src) || '')) + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno + ':' + e.colno : '')); }, true);
@@ -45,6 +45,19 @@
   setTimeout(function () { var b = document.getElementById('boot'); if (b && !b.dataset.err && !window.__app) show('o jogo não iniciou em 15 s (game.js não carregou?)'); }, 15000);
 })();
 </script>
-<script src="game.js?v=mxaxstmf"></script>
+<script>
+(function () {
+  var parts = ["js/game.0.js?v=mxaxv817","js/game.1.js?v=mxaxv817","js/game.2.js?v=mxaxv817","js/game.3.js?v=mxaxv817","js/game.4.js?v=mxaxv817","js/game.5.js?v=mxaxv817","js/game.6.js?v=mxaxv817"];
+  function get(u, tries) {
+    return fetch(u).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status + ' em ' + u); return r.text(); })
+      .catch(function (e) { if (tries > 0) return new Promise(function (ok) { setTimeout(ok, 800); }).then(function () { return get(u, tries - 1); }); throw e; });
+  }
+  Promise.all(parts.map(function (u) { return get(u, 3); })).then(function (txt) {
+    var s = document.createElement('script');
+    s.src = URL.createObjectURL(new Blob([txt.join('')], { type: 'text/javascript' }));
+    document.body.appendChild(s);
+  }).catch(function (e) { window.dispatchEvent(new ErrorEvent('error', { message: 'falha ao baixar o jogo: ' + e.message })); });
+})();
+</script>
 </body>
 </html>

@@ -422,7 +422,8 @@ class App {
   }
 }
 
-window.addEventListener('DOMContentLoaded', () => {
+function start() {
+  if (window.__app) return;
   try {
     window.__app = new App();
     const boot = document.getElementById('boot');
@@ -431,9 +432,12 @@ window.addEventListener('DOMContentLoaded', () => {
     console.error(e);
     document.body.innerHTML = `<div style="color:#fff;padding:40px;font-family:sans-serif"><h2>Não foi possível iniciar o jogo</h2><p>${e.message}</p><p>Verifique se o navegador suporta WebGL.</p></div>`;
   }
-});
+}
+// o jogo pode ser carregado depois do DOM pronto (carregador em pedaços)
+if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', start); else start();
 
 // Service worker: permite instalar na tela inicial e abrir sem internet (só em https)
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  const reg = () => navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (document.readyState === 'complete') reg(); else window.addEventListener('load', reg);
 }

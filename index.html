@@ -37,7 +37,7 @@
 (function () {
   function show(msg) {
     var b = document.getElementById('boot'); if (!b) { b = document.createElement('div'); b.id = 'boot'; document.body.appendChild(b); }
-    b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#b3122e;color:#fff;font:600 13px sans-serif;padding:10px;border-radius:10px;white-space:pre-wrap;max-height:45%;overflow:auto';
+    b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#b3122e;color:#fff;font:600 13px sans-serif;padding:10px;border-radius:10px;white-space:pre-wrap;word-break:break-all;max-height:45%;overflow:auto';
     b.textContent = (b.dataset.err ? b.textContent + '\n' : 'ERRO (mande um print): ') + msg; b.dataset.err = 1;
   }
   window.addEventListener('error', function (e) { show((e.message || 'falha ao carregar ' + ((e.target && e.target.src) || '')) + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno + ':' + e.colno : '')); }, true);
