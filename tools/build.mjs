@@ -50,6 +50,16 @@ const loader = `<script>
   }).catch(function (e) { window.dispatchEvent(new ErrorEvent('error', { message: 'falha ao baixar o jogo: ' + e.message })); });
 })();
 </script>`;
+// controller.html vira um arquivo único (CSS e JS embutidos): abre mesmo se a hospedagem falhar em algum arquivo
+{
+  let ch = fs.readFileSync(`${out}/controller.html`, 'utf8');
+  const css = fs.readFileSync('controller.css', 'utf8');
+  const cjs = fs.readFileSync('controller.js', 'utf8').replace(/<\/script/gi, '<\\/script');
+  ch = ch.replace(/<link rel="stylesheet" href="controller\.css[^"]*">/, () => `<style>\n${css}\n</style>`)
+    .replace(/<script src="controller\.js[^"]*"><\/script>/, () => `<script>\n${cjs}\n</script>`);
+  if (ch.includes('controller.js?') || ch.includes('controller.css?')) throw new Error('falha ao embutir o controle');
+  fs.writeFileSync(`${out}/controller.html`, ch);
+}
 const idx = fs.readFileSync(`${out}/index.html`, 'utf8');
 if (!idx.includes(`<script src="game.js?v=${version}"></script>`)) throw new Error('tag do game.js não encontrada');
 fs.writeFileSync(`${out}/index.html`, idx.replace(`<script src="game.js?v=${version}"></script>`, () => loader));

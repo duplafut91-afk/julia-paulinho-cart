@@ -13,7 +13,15 @@
 <link rel="stylesheet" href="controller.css">
 </head>
 <body>
-<div id="app"></div>
+<div id="app"><div class="center"><div class="spinner"></div><p>Carregando o controle…</p></div></div>
+<div id="boot-err" style="display:none;position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#b3122e;color:#fff;font:600 13px sans-serif;padding:10px;border-radius:10px;white-space:pre-wrap;word-break:break-all"></div>
+<script>
+(function () {
+  function show(m) { var b = document.getElementById('boot-err'); b.style.display = 'block'; b.textContent = (b.textContent ? b.textContent + '\n' : 'ERRO (mande um print): ') + m; }
+  window.addEventListener('error', function (e) { show((e.message || 'falha ao carregar ' + ((e.target && (e.target.src || e.target.href)) || '')) + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno : '')); }, true);
+  window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e.reason && (e.reason.message || e.reason))); });
+})();
+</script>
 <div id="rotate-hint"><div>📱↻</div><p>Gire o celular para a horizontal<br><small>(segure como um controle)</small></p></div>
 <script src="controller.js"></script>
 </body>

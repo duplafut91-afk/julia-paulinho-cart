@@ -372,7 +372,7 @@ export class Race {
       pi.driftPressed = inp.justPressed('drift');
       if (inp.justPressed('item')) pi.useItem = true;
       pi.throwForward = inp.pressed('throwForward');
-      if (inp.justPressed('horn')) { this.audio.sfx('horn'); this._honk(k); }
+      if (inp.justPressed('horn')) { this.audio.sfx('horn', { char: k.character.id, pan: this.humans.length > 1 ? (k.human.index ? 0.45 : -0.45) : 0 }); this._honk(k); }
     }
 
     // física em passo fixo
@@ -624,12 +624,22 @@ export class Race {
     for (const e of this.aiEngines) this.audio.updateEngine(e, 0, 0, false, 0);
   }
 
+  _engineState(k) {
+    return {
+      profile: k.body && k.body.id,
+      drift: k.drifting ? 1 : 0,
+      tier: k.driftTier || 0,
+      offroad: k.surface === 'offroad' || k.surface === 'dirt',
+      air: !k.grounded,
+    };
+  }
+
   _audio() {
     const multi = this.humans.length > 1;
     this.humans.forEach((p, i) => {
       // em tela dividida o motor do J1 fica à esquerda e o do J2 à direita
       const pan = multi ? (i === 0 ? -0.45 : 0.45) : 0;
-      this.audio.updateEngine(p.human.engine, Math.abs(p.speed) / 40, p.input.throttle, p.boosting, (p.respawnT > 0 ? 0.2 : 1) * (multi ? 0.75 : 1), pan);
+      this.audio.updateEngine(p.human.engine, Math.abs(p.speed) / 40, p.input.throttle, p.boosting, (p.respawnT > 0 ? 0.2 : 1) * (multi ? 0.75 : 1), pan, this._engineState(p));
     });
     // dois motores da IA mais próximos (de qualquer jogador)
     const near = [];
@@ -648,7 +658,7 @@ export class Race {
       const rx = -Math.cos(p.heading), rz = Math.sin(p.heading);
       let pan = clamp(((n.k.x - p.x) * rx + (n.k.z - p.z) * rz) / 20, -1, 1);
       if (multi) pan = clamp(pan * 0.5 + (p.human.index === 0 ? -0.4 : 0.4), -1, 1);
-      this.audio.updateEngine(e, Math.abs(n.k.speed) / 40, n.k.input.throttle, n.k.boosting, vol, pan);
+      this.audio.updateEngine(e, Math.abs(n.k.speed) / 40, n.k.input.throttle, n.k.boosting, vol, pan, this._engineState(n.k));
     });
   }
 

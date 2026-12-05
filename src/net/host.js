@@ -92,7 +92,7 @@ export class ControllerHost {
     u.hash = '';
     u.searchParams.set('r', this.room);
     if (this.brokerOverride) u.searchParams.set('bu', this.brokerOverride);
-    else if (this.brokerIndex >= 0) u.searchParams.set('b', String(this.brokerIndex));
+    else if (this.brokerIndex > 0) u.searchParams.set('b', String(this.brokerIndex));
     return u.toString();
   }
 

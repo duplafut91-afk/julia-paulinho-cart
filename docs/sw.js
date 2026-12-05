@@ -1,7 +1,7 @@
 // Service worker: guarda o jogo no celular para abrir rápido (e sem internet no modo 1 jogador).
 // Estratégia "rede primeiro": quando há internet, sempre pega a versão nova.
-const CACHE = 'jpcart-mxaxv817';
-const FILES = ["./","index.html","controller.html","styles.css?v=mxaxv817","controller.css?v=mxaxv817","js/game.0.js?v=mxaxv817","js/game.1.js?v=mxaxv817","js/game.2.js?v=mxaxv817","js/game.3.js?v=mxaxv817","js/game.4.js?v=mxaxv817","js/game.5.js?v=mxaxv817","js/game.6.js?v=mxaxv817","controller.js?v=mxaxv817","manifest.webmanifest","icons/icon-180.png","icons/icon-192.png","icons/icon-512-maskable.png","icons/icon-512.png"];
+const CACHE = 'jpcart-mxayl0ia';
+const FILES = ["./","index.html","controller.html","styles.css?v=mxayl0ia","controller.css?v=mxayl0ia","js/game.0.js?v=mxayl0ia","js/game.1.js?v=mxayl0ia","js/game.2.js?v=mxayl0ia","js/game.3.js?v=mxayl0ia","js/game.4.js?v=mxayl0ia","js/game.5.js?v=mxayl0ia","js/game.6.js?v=mxayl0ia","controller.js?v=mxayl0ia","manifest.webmanifest","icons/icon-180.png","icons/icon-192.png","icons/icon-512-maskable.png","icons/icon-512.png"];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

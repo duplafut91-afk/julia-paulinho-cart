@@ -434,10 +434,12 @@ export { standardProfile };
 
 // ---------------- CONECTAR CELULAR (QR CODE) ----------------
 function qrSvg(text) {
-  const qr = qrcode(0, 'M');
+  // correção 'L' = menos quadradinhos (mais fácil de ler pela câmera, inclusive na TV);
+  // margem branca de 4 módulos, como pede o padrão do QR Code
+  const qr = qrcode(0, 'L');
   qr.addData(text);
   qr.make();
-  return qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+  return qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true }).replace('<svg ', '<svg shape-rendering="crispEdges" ');
 }
 
 export function lobbyScreen(app, { next = null, from = 'title', overlay = false } = {}) {
@@ -462,7 +464,6 @@ export function lobbyScreen(app, { next = null, from = 'title', overlay = false 
       qrBox.innerHTML = qrSvg(url);
       urlBox.textContent = url;
     }
-    qrBox.style.opacity = st === 'ready' ? '1' : '0.35';
     warn.innerHTML = location.protocol === 'file:'
       ? '<div class="warnbox">⚠ O jogo foi aberto como arquivo local. Para o outro celular conseguir abrir o controle, abra o jogo pelo endereço <b>https</b> (veja o LEIA-ME).</div>'
       : insecure ? '<div class="warnbox">⚠ Endereço sem https: alguns celulares bloqueiam o controle e a Gamepad API. Prefira o endereço https.</div>' : '';

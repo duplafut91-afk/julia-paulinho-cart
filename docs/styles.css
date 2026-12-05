@@ -187,9 +187,9 @@ body.racing #pad-status { bottom:auto; top:150px; right:28px; display:none; }
 /* conectar celular */
 .lobby { display:flex; gap:20px; align-items:stretch; width:min(1180px,100%); }
 .qr-panel { display:flex; flex-direction:column; align-items:center; gap:10px; flex-shrink:0; }
-.qr-box { width:330px; height:330px; background:#fff; border-radius:16px; padding:8px; transition:opacity .3s; }
+.qr-box { width:400px; height:400px; background:#fff; border-radius:12px; padding:0; }
 .qr-box svg { width:100%; height:100%; display:block; }
-.qr-status { font-size:15px; text-align:center; max-width:330px; }
+.qr-status { font-size:15px; text-align:center; max-width:400px; }
 .qr-url { font-size:11px; opacity:.55; word-break:break-all; margin-top:8px; user-select:text; -webkit-user-select:text; }
 .steps { margin:0 0 12px; padding-left:22px; font-size:18px; line-height:1.5; }
 .slots { display:flex; flex-direction:column; gap:8px; }
