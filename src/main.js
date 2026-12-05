@@ -1,4 +1,4 @@
-// Julia e Paulinho Cart — ponto de entrada (roda inteiro no celular principal)
+// Paulinho e Julia KART — ponto de entrada (roda inteiro no celular principal)
 import * as THREE from 'three';
 import { loadSettings, saveSettings, loadRecords, saveRecords, isMobileDevice } from './storage.js';
 import { InputManager } from './input/input.js';

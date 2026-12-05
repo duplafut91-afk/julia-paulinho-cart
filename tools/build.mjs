@@ -1,5 +1,5 @@
 // Build de produção: gera a pasta dist/web (é ela que vai para a hospedagem HTTPS)
-// e também o arquivo único dist/Julia-e-Paulinho-Cart.html (1 jogador, abre com duplo clique).
+// e também o arquivo único dist/Paulinho-e-Julia-KART.html (1 jogador, abre com duplo clique).
 import { build } from 'esbuild';
 import fs from 'fs';
 import { execSync } from 'child_process';

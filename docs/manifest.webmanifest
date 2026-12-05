@@ -1,6 +1,6 @@
 {
-  "name": "Julia e Paulinho Cart",
-  "short_name": "J&P Cart",
+  "name": "Paulinho e Julia KART",
+  "short_name": "P&J Kart",
   "description": "Corrida arcade 3D para jogar no celular espelhado na TV.",
   "start_url": "./index.html",
   "scope": "./",

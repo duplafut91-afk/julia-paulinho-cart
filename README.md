@@ -1,4 +1,4 @@
-# Julia e Paulinho Cart 🏁
+# Paulinho e Julia KART 🏁
 
 Jogo de corrida de karts 3D, arcade, que roda no navegador (Three.js). Personagens, karts, pistas, músicas e efeitos são todos originais (as músicas e os sons são gerados pelo próprio jogo).
 
@@ -49,7 +49,7 @@ Publique a pasta `dist/web` em uma hospedagem gratuita, por exemplo:
 npm run serve      # http://localhost:8080 (código-fonte)
 npm run serve:dist # testa a pasta dist/web
 ```
-`dist/Julia-e-Paulinho-Cart.html` é uma versão de arquivo único que abre com dois cliques, mas só para 1 jogador: o pareamento por QR precisa de https.
+`dist/Paulinho-e-Julia-KART.html` é uma versão de arquivo único que abre com dois cliques, mas só para 1 jogador: o pareamento por QR precisa de https.
 
 ### Desempenho no celular
 - A qualidade gráfica começa em **Média** no celular. Em *Opções* dá para escolher Baixa, Média ou Alta.

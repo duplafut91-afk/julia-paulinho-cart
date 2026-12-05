@@ -1,7 +1,7 @@
 {
-  "name": "julia-e-paulinho-cart",
+  "name": "paulinho-e-julia-kart",
   "version": "1.0.0",
-  "description": "Julia e Paulinho Cart - jogo de corrida arcade 3D no navegador (Three.js)",
+  "description": "Paulinho e Julia KART - jogo de corrida arcade 3D no navegador (Three.js)",
   "private": true,
   "scripts": {
     "build": "node tools/build.mjs",

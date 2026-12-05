@@ -7,4 +7,4 @@ http.createServer((req, res) => {
   const f = path.join(root, path.normalize(p));
   if (!f.startsWith(root)) { res.writeHead(403); return res.end(); }
   fs.readFile(f, (e, d) => { if (e) { res.writeHead(404); return res.end('404'); } res.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); res.end(d); });
-}).listen(port, () => console.log(`Julia e Paulinho Cart: http://localhost:${port}`));
+}).listen(port, () => console.log(`Paulinho e Julia KART: http://localhost:${port}`));

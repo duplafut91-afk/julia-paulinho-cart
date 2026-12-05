@@ -205,7 +205,7 @@ export function textTexture(text, { w = 512, h = 128, bg = '#111', fg = '#fff', 
 }
 
 // Atlas com todos os letreiros de néon (uma textura e um material para todos)
-const NEON_WORDS = ['JULIA', 'PAULINHO', 'NITRO', 'KART CITY', 'PIZZA 24H', 'NEON', 'ARCADE', 'HOTEL', 'CAFÉ'];
+const NEON_WORDS = ['PAULINHO', 'JULIA', 'NITRO', 'KART CITY', 'PIZZA 24H', 'NEON', 'ARCADE', 'HOTEL', 'CAFÉ'];
 const NEON_COLS = ['#ff2a6d', '#3ee0ff', '#ffd23f', '#06d6a0', '#b388ff'];
 export function neonAtlas() {
   const CW = 256, CH = 64, COLS = 3, ROWS = 6;

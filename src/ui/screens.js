@@ -13,7 +13,7 @@ function screen(cls, ...children) { return h('div', { class: `screen ${cls}` }, 
 // ---------------- TÍTULO ----------------
 export function titleScreen(app) {
   const el = screen('bg',
-    h('div', { class: 'logo' }, h('h1', {}, 'Julia e Paulinho', h('span', {}, 'CART')), h('p', {}, 'CORRIDA ARCADE 3D')),
+    h('div', { class: 'logo' }, h('h1', {}, 'Paulinho e Julia', h('span', {}, 'KART')), h('p', {}, 'CORRIDA ARCADE 3D')),
     h('div', { class: 'menu' },
       button('🏁  Jogar', () => app.go('modes'), { cls: 'center', autofocus: true }),
       button('📱  Conectar celular (Jogador 2)', () => app.go('lobby', { from: 'title' }), { cls: 'center' }),

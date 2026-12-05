@@ -131,7 +131,7 @@ export function buildTrackMeshes(track, quality) {
     }
     const beam = new THREE.Mesh(new THREE.BoxGeometry(def.width + 6.2, 4.4, 1), postMat);
     beam.position.set(0, 10.6, 0); beam.castShadow = true; gantry.add(beam);
-    const banner = new THREE.Mesh(new THREE.PlaneGeometry(def.width * 0.9, 2.0), new THREE.MeshBasicMaterial({ map: T.textTexture('JULIA E PAULINHO CART', { w: 1024, h: 112, font: 'bold 78px sans-serif', bg: '#14213d', fg: '#ffd23f', border: '#ff2a6d' }) }));
+    const banner = new THREE.Mesh(new THREE.PlaneGeometry(def.width * 0.9, 2.0), new THREE.MeshBasicMaterial({ map: T.textTexture('PAULINHO E JULIA KART', { w: 1024, h: 112, font: 'bold 78px sans-serif', bg: '#14213d', fg: '#ffd23f', border: '#ff2a6d' }) }));
     banner.position.set(0, 11.6, -0.52); banner.rotation.y = Math.PI; gantry.add(banner);
     const lights = [];
     for (let i = 0; i < 4; i++) {

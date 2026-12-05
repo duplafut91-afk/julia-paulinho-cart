@@ -7,5 +7,5 @@ const out = html
   .replace('<link rel="stylesheet" href="styles.css">', () => `<style>\n${css}\n</style>`)
   .replace('<script src="game.js"></script>', () => `<script>\n${js}\n</script>`);
 fs.mkdirSync('dist', { recursive: true });
-fs.writeFileSync('dist/Julia-e-Paulinho-Cart.html', out);
-console.log('dist/Julia-e-Paulinho-Cart.html', (out.length / 1024).toFixed(0) + ' KB');
+fs.writeFileSync('dist/Paulinho-e-Julia-KART.html', out);
+console.log('dist/Paulinho-e-Julia-KART.html', (out.length / 1024).toFixed(0) + ' KB');
