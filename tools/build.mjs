@@ -25,4 +25,7 @@ const sw = fs.readFileSync('tools/sw.template.js', 'utf8').replace('__VERSION__'
 fs.writeFileSync(`${out}/sw.js`, sw);
 fs.writeFileSync(`${out}/.nojekyll`, '');
 console.log('dist/web pronto — versão', version);
+// cópia em docs/: o GitHub Pages publica direto da pasta docs da branch main
+fs.rmSync('docs', { recursive: true, force: true });
+fs.cpSync(out, 'docs', { recursive: true });
 execSync('node tools/standalone.mjs', { stdio: 'inherit' });

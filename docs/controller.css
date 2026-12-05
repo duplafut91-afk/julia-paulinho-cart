@@ -1,0 +1,71 @@
+:root { --pink:#ff2a6d; --yellow:#ffd23f; --cyan:#3ee0ff; --green:#06d6a0; --panel:rgba(18,13,42,.9); }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { margin:0; height:100%; overflow:hidden; overscroll-behavior:none; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+  background:radial-gradient(ellipse at 20% 10%, rgba(255,42,109,.25), transparent 60%), radial-gradient(ellipse at 80% 90%, rgba(62,224,255,.22), transparent 60%), #120d2a;
+  color:#fff; font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif; }
+#app { position:fixed; inset:0; padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); display:flex; flex-direction:column; }
+.hidden { display:none !important; }
+
+/* barra superior */
+.top { display:flex; align-items:center; gap:10px; height:44px; flex-shrink:0; }
+.badge { font-weight:900; font-size:18px; padding:4px 12px; border-radius:10px; background:var(--cyan); color:#10202a; }
+.badge.p1 { background:var(--yellow); color:#2a1a00; }
+.status { font-size:13px; font-weight:700; opacity:.9; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.status .dot { display:inline-block; width:10px; height:10px; border-radius:50%; background:#888; margin-right:6px; vertical-align:middle; }
+.status .dot.ok { background:var(--green); box-shadow:0 0 8px var(--green); }
+.status .dot.slow { background:var(--yellow); }
+.status .dot.bad { background:var(--pink); }
+.race-info { display:flex; gap:10px; align-items:center; font-weight:900; }
+.race-info .pos { font-size:24px; color:var(--yellow); }
+.race-info .lap { font-size:15px; opacity:.9; }
+.item { width:44px; height:44px; border-radius:12px; border:3px solid rgba(255,255,255,.8); background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
+.item svg { width:34px; height:34px; }
+.item.rolling svg { animation: roll .1s linear infinite; }
+@keyframes roll { 0%{transform:translateY(-4px)} 100%{transform:translateY(4px)} }
+.gear { width:44px; height:44px; border-radius:12px; border:2px solid rgba(255,255,255,.25); background:rgba(255,255,255,.08); color:#fff; font-size:22px; }
+
+/* área de controles */
+.pad { flex:1; position:relative; display:flex; gap:12px; min-height:0; }
+.left, .right { position:relative; flex:1; min-width:0; }
+.left { flex:1.05; }
+.zone { position:absolute; inset:0; border-radius:24px; background:rgba(255,255,255,.04); border:2px dashed rgba(255,255,255,.12); touch-action:none; }
+.zone .lbl { position:absolute; left:0; right:0; bottom:10px; text-align:center; font-size:13px; opacity:.55; font-weight:700; pointer-events:none; }
+.stick-base { position:absolute; width:150px; height:150px; margin:-75px 0 0 -75px; border-radius:50%; border:3px solid rgba(255,255,255,.35); background:rgba(255,255,255,.06); pointer-events:none; }
+.stick-knob { position:absolute; width:70px; height:70px; margin:-35px 0 0 -35px; border-radius:50%; background:radial-gradient(circle at 40% 35%, #fff, #b9b3d9); box-shadow:0 6px 16px rgba(0,0,0,.5); pointer-events:none; }
+.tilt-meter { position:absolute; left:10%; right:10%; top:50%; height:18px; margin-top:-9px; border-radius:9px; background:rgba(255,255,255,.12); pointer-events:none; }
+.tilt-meter i { position:absolute; top:-6px; width:30px; height:30px; margin-left:-15px; border-radius:50%; background:var(--yellow); left:50%; }
+
+.btn { position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:50%; font-weight:900; color:#fff; border:4px solid rgba(255,255,255,.35); box-shadow:0 6px 0 rgba(0,0,0,.35); touch-action:none; text-shadow:0 2px 0 rgba(0,0,0,.4); transition:transform .05s; }
+.btn small { font-size:11px; font-weight:800; opacity:.9; letter-spacing:.5px; }
+.btn b { font-size:20px; line-height:1; }
+.btn.down { transform:translateY(4px) scale(.96); box-shadow:0 2px 0 rgba(0,0,0,.35); filter:brightness(1.25); }
+.b-gas { background:linear-gradient(#20e3a8,#058a65); }
+.b-brake { background:linear-gradient(#ff6b7d,#b3122e); }
+.b-drift { background:linear-gradient(#ffd84d,#e09400); color:#2a1700; text-shadow:none; }
+.b-item { background:linear-gradient(#ff5fd2,#a3127f); }
+.b-small { background:linear-gradient(#4a3a8a,#2a1f5c); }
+.b-start { background:linear-gradient(#4a3a8a,#2a1f5c); border-radius:14px; }
+.b-dir { background:linear-gradient(#4a3a8a,#2a1f5c); border-radius:16px; }
+.b-a { background:linear-gradient(#20e3a8,#058a65); }
+.b-b { background:linear-gradient(#ff6b7d,#b3122e); }
+
+/* telas de mensagem */
+.center { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:12px; padding:10px; }
+.center h1 { margin:0; font-size:30px; color:var(--yellow); text-shadow:0 3px 0 var(--pink); }
+.center p { margin:0; font-size:16px; max-width:560px; opacity:.9; }
+.big-btn { font:inherit; font-weight:900; font-size:20px; padding:14px 26px; border-radius:16px; border:3px solid rgba(255,255,255,.3); background:linear-gradient(#ff3d7f,#c9184a); color:#fff; }
+.spinner { width:42px; height:42px; border-radius:50%; border:5px solid rgba(255,255,255,.2); border-top-color:var(--yellow); animation:spin 1s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* painel de opções */
+.sheet { position:fixed; inset:0; background:rgba(8,5,20,.92); z-index:20; display:flex; align-items:center; justify-content:center; padding:20px; }
+.sheet .box { background:#1c1546; border:2px solid rgba(255,255,255,.15); border-radius:20px; padding:16px 20px; width:min(560px,100%); max-height:100%; overflow:auto; touch-action:pan-y; }
+.sheet h2 { margin:0 0 10px; color:var(--yellow); }
+.row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,.08); font-weight:700; }
+.seg { display:flex; gap:6px; }
+.seg button { font:inherit; font-weight:800; padding:8px 12px; border-radius:10px; border:2px solid rgba(255,255,255,.2); background:rgba(255,255,255,.06); color:#fff; }
+.seg button.on { background:var(--pink); border-color:var(--yellow); }
+
+#rotate-hint { display:none; position:fixed; inset:0; z-index:50; background:#120d2a; align-items:center; justify-content:center; flex-direction:column; text-align:center; font-weight:900; }
+#rotate-hint div { font-size:60px; } #rotate-hint p { font-size:20px; }
+@media (orientation: portrait) { #rotate-hint { display:flex; } }

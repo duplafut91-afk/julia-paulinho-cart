@@ -23,7 +23,7 @@ npm run build      # gera a pasta dist/web
 
 Publique a pasta `dist/web` em uma hospedagem gratuita, por exemplo:
 - **Netlify Drop:** arraste a pasta para app.netlify.com/drop.
-- **GitHub Pages (automático):** o projeto já vem com `.github/workflows/pages.yml`. Envie o projeto para um repositório no GitHub e, em *Settings → Pages → Source*, escolha **GitHub Actions**. A cada envio na branch `main`, o jogo é recompilado e publicado em `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`.
+- **GitHub Pages:** o `npm run build` também copia o jogo para a pasta `docs/`. No repositório, em *Settings → Pages*, escolha **Deploy from a branch**, branch **main**, pasta **/docs**, e clique em **Save**.
 
 ### 2. No celular principal
 1. Abra o endereço https no Safari (iPhone) ou no Chrome (Android).
