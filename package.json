@@ -1,0 +1,19 @@
+{
+  "name": "julia-e-paulinho-cart",
+  "version": "1.0.0",
+  "description": "Julia e Paulinho Cart - jogo de corrida arcade 3D no navegador (Three.js)",
+  "private": true,
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "dev": "esbuild src/main.js --bundle --format=iife --sourcemap --outfile=game.js && esbuild src/controller/main.js --bundle --format=iife --sourcemap --outfile=controller.js",
+    "serve": "node tools/serve.mjs",
+    "serve:dist": "node tools/serve.mjs dist/web"
+  },
+  "dependencies": {
+    "qrcode-generator": "^1.5.2",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

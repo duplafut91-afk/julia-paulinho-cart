@@ -1,0 +1,17 @@
+{
+  "name": "Julia e Paulinho Cart",
+  "short_name": "J&P Cart",
+  "description": "Corrida arcade 3D para jogar no celular espelhado na TV.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#120d2a",
+  "theme_color": "#120d2a",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
