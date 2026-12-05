@@ -105,6 +105,19 @@ html, body { margin:0; height:100%; overflow:hidden; overscroll-behavior:none; t
 .screen.bg { background: radial-gradient(ellipse at 30% 20%, rgba(255,42,109,.35), transparent 60%), radial-gradient(ellipse at 80% 80%, rgba(62,224,255,.3), transparent 60%), linear-gradient(160deg,#1b0f3d,#0c0820 70%); }
 .screen.dim { background: rgba(8,5,20,.72); backdrop-filter: blur(4px); }
 .logo { text-align:center; margin-bottom:26px; }
+/* tela inicial com a foto */
+.screen.title-screen { flex-direction:row; align-items:center; gap:44px; padding:24px 40px;
+  background: linear-gradient(90deg, rgba(12,8,32,.55), rgba(12,8,32,.92) 62%), url(assets/title-blur.jpg) center/cover no-repeat, #0c0820; }
+.title-photo { flex:0 1 auto; height:min(640px, 88%); aspect-ratio:4/3; max-width:58%; border-radius:22px; overflow:hidden; border:5px solid #ffd23f;
+  box-shadow:0 0 0 5px #ff2a6d, 0 0 40px rgba(255,42,109,.55), 0 20px 40px rgba(0,0,0,.6); transform:rotate(-2deg); flex-shrink:1; }
+.title-photo img { width:100%; height:100%; object-fit:cover; display:block; -webkit-user-drag:none; }
+.title-side { display:flex; flex-direction:column; align-items:center; flex:0 0 auto; }
+.title-screen .logo { margin-bottom:16px; }
+.title-screen .logo h1 { font-size:62px; }
+.title-screen .logo h1 span { font-size:84px; }
+.title-screen .logo p { margin-top:10px; }
+.title-screen .menu { gap:9px; }
+.title-screen .hint { max-width:380px; text-align:center; }
 .logo h1 { margin:0; font-size:86px; line-height:.95; font-weight:900; letter-spacing:1px; background:linear-gradient(#fff6a8,#ffd23f 45%,#ff7b00); -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-stroke:3px #3a0c2c; filter:drop-shadow(0 8px 0 #ff2a6d) drop-shadow(0 14px 18px rgba(0,0,0,.5)); transform:rotate(-3deg); }
 .logo h1 span { display:block; font-size:110px; }
 .logo p { margin:18px 0 0; font-size:18px; letter-spacing:6px; color:var(--cyan); font-weight:800; }

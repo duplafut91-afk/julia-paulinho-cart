@@ -10,10 +10,11 @@ await build({ ...common, entryPoints: ['src/controller/main.js'], outfile: 'cont
 
 const version = Date.now().toString(36);
 const files = ['index.html', 'controller.html', 'styles.css', 'controller.css', 'game.js', 'controller.js', 'manifest.webmanifest',
-  ...fs.readdirSync('icons').map((f) => 'icons/' + f)];
+  ...fs.readdirSync('icons').map((f) => 'icons/' + f), ...fs.readdirSync('assets').map((f) => 'assets/' + f)];
 const out = 'dist/web';
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out + '/icons', { recursive: true });
+fs.mkdirSync(out + '/assets', { recursive: true });
 for (const f of files) {
   let data = fs.readFileSync(f);
   // força o navegador a buscar o JS/CSS novo a cada versão

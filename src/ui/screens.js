@@ -12,7 +12,9 @@ function screen(cls, ...children) { return h('div', { class: `screen ${cls}` }, 
 
 // ---------------- TÍTULO ----------------
 export function titleScreen(app) {
-  const el = screen('bg',
+  const el = screen('bg title-screen',
+    h('div', { class: 'title-photo' }, h('img', { src: 'assets/title.jpg', alt: 'Paulinho e Julia', draggable: 'false' })),
+    h('div', { class: 'title-side' },
     h('div', { class: 'logo' }, h('h1', {}, 'Paulinho e Julia', h('span', {}, 'KART')), h('p', {}, 'CORRIDA ARCADE 3D')),
     h('div', { class: 'menu' },
       button('🏁  Jogar', () => app.go('modes'), { cls: 'center', autofocus: true }),
@@ -22,6 +24,7 @@ export function titleScreen(app) {
       button('🏆  Recordes', () => app.go('records'), { cls: 'center' }),
     ),
     h('div', { class: 'hint', html: 'Controle: <span class="key">A</span> confirmar · <span class="key">B</span> voltar · também dá para tocar na tela' }),
+    ),
   );
   return { el, onBack: null, title: 'Menu principal' };
 }
