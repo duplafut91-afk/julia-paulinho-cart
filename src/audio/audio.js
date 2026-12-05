@@ -24,6 +24,15 @@ const ENGINE_PROFILES = {
   cometa:  { w1: 'sawtooth', w2: 'sawtooth', ratio: 1.01, base: 70, range: 170, gearRise: 0.04, gears: 5, q: 4,  cut: 500, cutRange: 2400, lope: 1,  lopeRate: 30, whine: 0.35, whineF: 2600, hiss: 0.9,  hissF: 1600, pops: 0.15, vol: 0.95 },
   bug:     { w1: 'square',   w2: 'square',   ratio: 0.75, base: 64, range: 150, gearRise: 0.06, gears: 5, q: 5,  cut: 480, cutRange: 1700, lope: 7,  lopeRate: 26, whine: 0,    whineF: 800,  hiss: 0.25, hissF: 900,  pops: 0.5,  vol: 0.9 },
   monstro: { w1: 'square',   w2: 'sawtooth', ratio: 0.5,  base: 30, range: 78,  gearRise: 0.12, gears: 4, q: 7,  cut: 240, cutRange: 900,  lope: 13, lopeRate: 6,  whine: 0.2,  whineF: 500,  hiss: 0.35, hissF: 500,  pops: 0.6,  vol: 1.2 },
+  fusca:    { w1: 'square',   w2: 'triangle', ratio: 0.5,  base: 42, range: 95,  gearRise: 0.08, gears: 4, q: 4,  cut: 320, cutRange: 1000, lope: 12, lopeRate: 9,  whine: 0,    whineF: 600,  hiss: 0.2,  hissF: 800,  pops: 0.5,  vol: 1.05 },
+  cronos:   { w1: 'sawtooth', w2: 'square',   ratio: 0.5,  base: 55, range: 125, gearRise: 0.07, gears: 5, q: 3,  cut: 420, cutRange: 1500, lope: 3,  lopeRate: 16, whine: 0.1,  whineF: 900,  hiss: 0.12, hissF: 1200, pops: 0.15, vol: 0.95 },
+  golf:     { w1: 'sawtooth', w2: 'square',   ratio: 0.5,  base: 58, range: 140, gearRise: 0.06, gears: 5, q: 4,  cut: 460, cutRange: 1800, lope: 3,  lopeRate: 20, whine: 0.45, whineF: 2200, hiss: 0.3,  hissF: 1500, pops: 0.55, vol: 1 },
+  camaro:   { w1: 'sawtooth', w2: 'square',   ratio: 0.5,  base: 34, range: 100, gearRise: 0.1,  gears: 5, q: 6,  cut: 300, cutRange: 1300, lope: 12, lopeRate: 7,  whine: 0.15, whineF: 1400, hiss: 0.25, hissF: 650,  pops: 0.9,  vol: 1.2 },
+  utv:      { w1: 'square',   w2: 'sawtooth', ratio: 0.75, base: 60, range: 140, gearRise: 0.05, gears: 4, q: 5,  cut: 450, cutRange: 1500, lope: 8,  lopeRate: 22, whine: 0.2,  whineF: 1100, hiss: 0.3,  hissF: 900,  pops: 0.4,  vol: 1 },
+  bmw:      { w1: 'sawtooth', w2: 'sawtooth', ratio: 1.5,  base: 62, range: 170, gearRise: 0.05, gears: 6, q: 3,  cut: 520, cutRange: 2000, lope: 2,  lopeRate: 24, whine: 0.3,  whineF: 1900, hiss: 0.2,  hissF: 1300, pops: 0.5,  vol: 1 },
+  ferrari:  { w1: 'sawtooth', w2: 'sawtooth', ratio: 2.0,  base: 85, range: 260, gearRise: 0.04, gears: 6, q: 4,  cut: 700, cutRange: 2800, lope: 2,  lopeRate: 32, whine: 0.2,  whineF: 2600, hiss: 0.3,  hissF: 2000, pops: 0.6,  vol: 1 },
+  maserati: { w1: 'sawtooth', w2: 'square',   ratio: 0.5,  base: 48, range: 150, gearRise: 0.07, gears: 6, q: 5,  cut: 380, cutRange: 1700, lope: 7,  lopeRate: 12, whine: 0.1,  whineF: 1200, hiss: 0.3,  hissF: 900,  pops: 0.8,  vol: 1.1 },
+  lambo:    { w1: 'sawtooth', w2: 'square',   ratio: 1.0,  base: 70, range: 230, gearRise: 0.05, gears: 7, q: 5,  cut: 600, cutRange: 2600, lope: 4,  lopeRate: 28, whine: 0.15, whineF: 2400, hiss: 0.4,  hissF: 1600, pops: 1.0,  vol: 1.15 },
 };
 
 // Buzina de cada piloto: [nota MIDI, duração, onda] em sequência

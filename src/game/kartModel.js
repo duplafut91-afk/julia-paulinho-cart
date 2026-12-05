@@ -63,6 +63,51 @@ function mergeInto(group, keep = []) {
   return mesh;
 }
 
+
+// ---------- peças para os carros "de verdade" ----------
+// Lataria pelo perfil lateral: pts = [[z, y], ...] ou ['q', cz, cy, z, y] (curva). Extrudado na largura w.
+function side(pts, w, mat, bevel = 0.07) {
+  const sh = new THREE.Shape();
+  pts.forEach((p, i) => {
+    if (p[0] === 'q') sh.quadraticCurveTo(p[1], p[2], p[3], p[4]);
+    else if (i === 0) sh.moveTo(p[0], p[1]);
+    else sh.lineTo(p[0], p[1]);
+  });
+  const d = Math.max(0.02, w - bevel * 2);
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 2, curveSegments: 8 });
+  geo.translate(0, 0, -d / 2);
+  geo.rotateY(-Math.PI / 2); // x do perfil -> z do kart
+  const m = new THREE.Mesh(geo, mat); m.castShadow = true;
+  return m;
+}
+// barra (cilindro) entre dois pontos
+function bar(a, b, r, mat, seg = 6) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+  const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r, A.distanceTo(B), seg), mat);
+  t.position.copy(A).add(B).multiplyScalar(0.5);
+  t.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
+  t.castShadow = true;
+  return t;
+}
+// moldura do para-brisa (sem vidro, para o piloto aparecer)
+function windshield(g, z, y0, h, w, mat, lean = 0.5) {
+  const top = [z - Math.sin(lean) * h, y0 + Math.cos(lean) * h];
+  for (const s of [-1, 1]) g.add(bar([s * w / 2, y0, z], [s * w / 2, top[1], top[0]], 0.05, mat));
+  g.add(bar([-w / 2, top[1], top[0]], [w / 2, top[1], top[0]], 0.05, mat));
+}
+// teto fechado: colunas A (frente) e C (trás) + chapa do teto
+function roof(g, { zA, zC, y0, yTop, rf, rb, w, mat, pillar, r = 0.07 }) {
+  for (const s of [-1, 1]) {
+    g.add(bar([s * w / 2, y0, zA], [s * w * 0.44, yTop, rf], r, pillar));
+    g.add(bar([s * w / 2, y0, zC], [s * w * 0.44, yTop, rb], r * 1.6, pillar));
+  }
+  g.add(mesh(new THREE.BoxGeometry(w * 0.92, 0.1, rf - rb + 0.1), mat, 0, yTop + 0.03, (rf + rb) / 2));
+}
+// farol redondo
+function roundLight(g, x, y, z, r, mat, face = 1) {
+  g.add(mesh(new THREE.CylinderGeometry(r, r, 0.08, 12), mat, x, y, z, Math.PI / 2 * face));
+}
+
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.15, ...o });
 
 function mesh(geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
@@ -164,7 +209,14 @@ export function buildKart(ch, body) {
   const root = new THREE.Group();
   const chassis = new THREE.Group(); // recebe inclinações (rolagem, arfagem, drift)
   root.add(chassis);
-  const paint = std(ch.color, { metalness: 0.35, roughness: 0.35 });
+  // carros inspirados em modelos reais têm pintura própria; a cor do piloto vira detalhe
+  const paint = std(body.paint ?? ch.color, { metalness: 0.35, roughness: 0.35 });
+  const body2 = std(body.paint2 ?? ch.accent, { metalness: 0.3, roughness: 0.4 });
+  const pilotC = std(ch.color, { metalness: 0.3, roughness: 0.4 });
+  const glassM = std(0x1a2230, { metalness: 0.6, roughness: 0.15 });
+  const lightM = std(0xfff6d0, { roughness: 0.2 });
+  const tailM = std(0xe0102a, { roughness: 0.3 });
+  const blackM = std(0x0d0d10, { roughness: 0.5 });
   const accent = std(ch.accent, { metalness: 0.2, roughness: 0.4 });
   const dark = std(0x1d1d24, { roughness: 0.6 });
   const chrome = std(0xdddddd, { metalness: 0.9, roughness: 0.2 });
@@ -223,6 +275,130 @@ export function buildKart(ch, body) {
     for (const s of [-1, 1]) chassis.add(mesh(new THREE.BoxGeometry(0.15, 0.3, 3.6), accent, s * 0.95, 1.2, 0));
     chassis.add(mesh(new THREE.BoxGeometry(1.2, 0.1, 0.4), chrome, 0, 1.75, -1.6));
     exhaust = [[-0.5, 1.3, -1.7], [0.5, 1.3, -1.7]];
+
+  } else if (m === 'fusca') {
+    // besouro: lataria arredondada, para-lamas separados, faróis redondos, capota dobrada
+    wr = 0.55; track = 0.98; frontZ = 1.3; rearZ = -1.2; seatY = 0.42;
+    chassis.add(side([[-1.85, 0.42], ['q', -2.05, 0.95, -1.45, 1.18], [-0.95, 1.15], [0.75, 1.12], ['q', 1.35, 1.2, 1.8, 0.92], ['q', 2.0, 0.62, 1.85, 0.42]], 1.5, paint, 0.12));
+    for (const [z, sx] of [[1.3, 1], [-1.2, 1.1]]) for (const s of [-1, 1]) {
+      const f = mesh(new THREE.SphereGeometry(0.62, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), body2, s * 0.9, 0.62, z);
+      f.scale.set(0.62, 0.95, 1.25 * sx); chassis.add(f);
+    }
+    for (const s of [-1, 1]) {
+      roundLight(chassis, s * 0.9, 1.05, 1.95, 0.17, lightM);
+      chassis.add(mesh(new THREE.BoxGeometry(0.1, 0.12, 1.4), blackM, s * 0.85, 0.42, 0.05)); // estribo
+      chassis.add(mesh(new THREE.BoxGeometry(0.12, 0.22, 0.12), tailM, s * 0.85, 0.95, -1.95));
+    }
+    chassis.add(mesh(new THREE.BoxGeometry(1.7, 0.1, 0.12), chrome, 0, 0.45, 2.02));
+    chassis.add(mesh(new THREE.BoxGeometry(1.7, 0.1, 0.12), chrome, 0, 0.45, -1.98));
+    for (let i = 0; i < 4; i++) chassis.add(mesh(new THREE.BoxGeometry(0.6, 0.04, 0.06), blackM, 0, 1.05 - i * 0.08, -1.88 + i * 0.03, -0.6));
+    const top = mesh(new THREE.CapsuleGeometry(0.28, 1.0, 4, 8), std(0x6b5a44, { roughness: 0.9 }), 0, 1.3, -1.0, 0, 0, Math.PI / 2);
+    chassis.add(top);
+    windshield(chassis, 0.75, 1.12, 0.65, 1.3, chrome, 0.35);
+    exhaust = [[-0.35, 0.45, -1.95], [0.35, 0.45, -1.95]];
+  } else if (m === 'cronos' || m === 'golf' || m === 'bmw') {
+    // sedã, hatch e cupê: teto fechado com janelas abertas (o piloto aparece)
+    seatY = 0.36; track = 1.0; frontZ = 1.3; rearZ = -1.2;
+    const hatch = m === 'golf';
+    const rearPts = hatch ? [[-1.75, 0.38], [-1.82, 1.08]] : [[-2.0, 0.38], [-2.05, 1.02], [-1.45, 1.08]];
+    chassis.add(side([...rearPts, [0.55, 1.05], [0.85, 1.0], [1.95, 0.92], ['q', 2.12, 0.7, 1.98, 0.38]], 2.05, paint, 0.1));
+    for (const s of [-1, 1]) {
+      chassis.add(mesh(new THREE.BoxGeometry(0.45, 0.14, 0.1), lightM, s * 0.62, 0.86, 2.0, 0, 0, s * (m === 'bmw' ? -0.15 : 0)));
+      chassis.add(mesh(new THREE.BoxGeometry(0.5, 0.14, 0.1), tailM, s * 0.6, 0.9, hatch ? -1.86 : -2.08));
+    }
+    if (m === 'bmw') {
+      // grade "duplo rim" e faixas esportivas
+      for (const s of [-1, 1]) {
+        chassis.add(mesh(new THREE.BoxGeometry(0.26, 0.3, 0.12), chrome, s * 0.17, 0.72, 2.03));
+        chassis.add(mesh(new THREE.BoxGeometry(0.2, 0.24, 0.13), blackM, s * 0.17, 0.72, 2.04));
+      }
+      [0x2f7dd6, 0x1b2a6b, 0xe0102a].forEach((c, i) => chassis.add(mesh(new THREE.BoxGeometry(0.1, 0.03, 1.2), std(c), -0.25 + i * 0.12, 1.0, 1.4, 0.07)));
+      chassis.add(mesh(new THREE.BoxGeometry(1.5, 0.06, 0.25), blackM, 0, 1.1, -1.95)); // aerofólio de cupê
+    } else if (m === 'golf') {
+      chassis.add(mesh(new THREE.BoxGeometry(1.3, 0.3, 0.1), blackM, 0, 0.72, 2.02));
+      chassis.add(mesh(new THREE.BoxGeometry(1.32, 0.05, 0.11), std(0xe0102a), 0, 0.84, 2.03)); // friso vermelho
+      chassis.add(mesh(new THREE.BoxGeometry(1.5, 0.08, 0.35), paint, 0, 2.32, -1.7)); // spoiler no teto
+    } else {
+      chassis.add(mesh(new THREE.BoxGeometry(1.2, 0.32, 0.1), blackM, 0, 0.7, 2.03));
+      for (let i = 0; i < 3; i++) chassis.add(mesh(new THREE.BoxGeometry(1.2, 0.03, 0.11), chrome, 0, 0.6 + i * 0.1, 2.04));
+      chassis.add(mesh(new THREE.BoxGeometry(1.6, 0.06, 0.08), chrome, 0, 1.0, -2.08)); // friso cromado da tampa
+    }
+    roof(chassis, { zA: 0.62, zC: hatch ? -1.65 : -1.35, y0: 1.05, yTop: 2.3, rf: 0.05, rb: hatch ? -1.6 : -1.05, w: 1.7, mat: paint, pillar: hatch ? paint : blackM });
+    chassis.add(mesh(new THREE.BoxGeometry(1.7, 0.08, 0.08), chrome, 0, 0.42, 2.05));
+    exhaust = m === 'bmw' ? [[-0.55, 0.4, -1.95], [-0.35, 0.4, -1.95], [0.35, 0.4, -1.95], [0.55, 0.4, -1.95]] : [[-0.5, 0.4, -1.95]];
+  } else if (m === 'camaro') {
+    // muscle car: capô longo, faixas pretas, entrada de ar no capô
+    wr = 0.6; ww = 0.6; track = 1.06; frontZ = 1.4; rearZ = -1.25; seatY = 0.45;
+    chassis.add(side([[-2.0, 0.36], [-2.08, 1.02], [-1.35, 1.08], [-0.95, 1.02], [0.45, 1.02], [0.75, 1.1], [2.05, 0.98], [2.18, 0.62], [2.05, 0.36]], 2.15, paint, 0.08));
+    for (const x of [-0.22, 0.22]) chassis.add(mesh(new THREE.BoxGeometry(0.22, 0.04, 1.4), blackM, x, 1.11, 1.4, -0.06));
+    chassis.add(mesh(new THREE.BoxGeometry(0.6, 0.18, 0.6), blackM, 0, 1.17, 1.1));
+    chassis.add(mesh(new THREE.BoxGeometry(1.5, 0.28, 0.1), blackM, 0, 0.75, 2.17));
+    for (const s of [-1, 1]) {
+      chassis.add(mesh(new THREE.BoxGeometry(0.4, 0.1, 0.1), lightM, s * 0.72, 0.85, 2.17));
+      chassis.add(mesh(new THREE.BoxGeometry(0.5, 0.16, 0.1), tailM, s * 0.62, 0.9, -2.12));
+      chassis.add(mesh(new THREE.BoxGeometry(0.06, 0.18, 0.9), blackM, s * 1.0, 0.75, 0.55)); // entrada lateral
+    }
+    chassis.add(mesh(new THREE.BoxGeometry(1.8, 0.06, 0.3), blackM, 0, 1.15, -1.95));
+    windshield(chassis, 0.5, 1.02, 0.7, 1.6, blackM, 0.55);
+    exhaust = [[-0.65, 0.42, -2.05], [-0.45, 0.42, -2.05], [0.45, 0.42, -2.05], [0.65, 0.42, -2.05]];
+  } else if (m === 'utv') {
+    // UTV: gaiola quadrada com teto, pneus de trilha, caçamba
+    wr = 0.72; ww = 0.58; track = 1.08; frontZ = 1.35; rearZ = -1.2; rideH = 0.75; knobby = true; seatY = 0.75;
+    chassis.add(side([[-1.75, 0.6], [-1.75, 1.05], [-0.9, 1.05], [-0.9, 0.95], [0.6, 0.95], [0.9, 1.25], [1.85, 1.15], [2.0, 0.6]], 1.6, paint, 0.06));
+    chassis.add(mesh(new THREE.BoxGeometry(1.5, 0.3, 0.75), blackM, 0, 1.2, -1.35)); // caçamba
+    for (const s of [-1, 1]) {
+      chassis.add(bar([s * 0.75, 0.95, -0.85], [s * 0.72, 2.75, -0.8], 0.07, body2));
+      chassis.add(bar([s * 0.75, 1.2, 0.75], [s * 0.72, 2.75, 0.2], 0.07, body2));
+      chassis.add(bar([s * 0.72, 2.75, -0.8], [s * 0.72, 2.75, 0.2], 0.07, body2));
+      chassis.add(mesh(new THREE.BoxGeometry(0.34, 0.1, 0.08), lightM, s * 0.45, 1.05, 2.0));
+      chassis.add(mesh(new THREE.BoxGeometry(0.75, 0.12, 1.6), blackM, s * 0.98, 1.15, 0.1)); // para-lamas
+    }
+    chassis.add(mesh(new THREE.BoxGeometry(1.55, 0.08, 1.15), blackM, 0, 2.8, -0.3)); // teto
+    chassis.add(mesh(new THREE.BoxGeometry(1.4, 0.1, 0.1), chrome, 0, 0.7, 2.05)); // para-choque
+    for (let i = 0; i < 4; i++) chassis.add(mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), lightM, -0.3 + i * 0.2, 2.9, 0.2)); // barra de LEDs
+    exhaust = [[0.5, 0.85, -1.8]];
+  } else if (m === 'ferrari') {
+    // esportivo italiano vermelho, aberto (spider): entradas laterais e lanternas redondas
+    wr = 0.55; track = 1.04; frontZ = 1.35; rearZ = -1.2; rideH = 0.5; seatY = 0.38;
+    chassis.add(side([[-1.95, 0.34], [-2.0, 0.95], [-1.2, 1.02], [-0.95, 0.92], [0.5, 0.92], [0.8, 0.88], [2.05, 0.58], [2.15, 0.4], [2.05, 0.32]], 2.1, paint, 0.1));
+    for (const s of [-1, 1]) {
+      chassis.add(mesh(new THREE.BoxGeometry(0.08, 0.3, 0.7), blackM, s * 0.98, 0.65, -0.55)); // entrada lateral
+      for (const dx of [0.35, 0.68]) roundLight(chassis, s * dx, 0.78, -2.02, 0.12, tailM);
+      chassis.add(mesh(new THREE.BoxGeometry(0.42, 0.08, 0.3), lightM, s * 0.65, 0.66, 1.88, -0.4));
+    }
+    chassis.add(mesh(new THREE.BoxGeometry(1.0, 0.18, 0.1), blackM, 0, 0.45, 2.12));
+    for (const s of [-1, 1]) chassis.add(mesh(new THREE.BoxGeometry(0.35, 0.5, 0.25), paint, s * 0.4, 1.1, -1.0, -0.2)); // corcovas atrás dos bancos
+    windshield(chassis, 0.55, 0.92, 0.6, 1.5, blackM, 0.75);
+    chassis.add(mesh(new THREE.BoxGeometry(1.5, 0.08, 0.05), std(0x00a650), 0, 0.98, -1.95)); // friso verde-branco-vermelho
+    chassis.add(mesh(new THREE.BoxGeometry(1.0, 0.08, 0.06), std(0xffffff), 0, 0.98, -1.96));
+    exhaust = [[-0.25, 0.42, -1.95], [0.25, 0.42, -1.95]];
+  } else if (m === 'maserati') {
+    // gran turismo azul-escuro: capô comprido, grade oval, três respiros no para-lama
+    wr = 0.58; track = 1.04; frontZ = 1.45; rearZ = -1.2; seatY = 0.36;
+    chassis.add(side([[-1.95, 0.36], [-2.0, 0.98], [-1.35, 1.05], [0.55, 1.03], [0.85, 1.0], [2.1, 0.86], ['q', 2.25, 0.6, 2.1, 0.36]], 2.1, paint, 0.12));
+    const grille = mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 16), blackM, 0, 0.62, 2.16, Math.PI / 2); grille.scale.set(1.3, 1, 0.65); chassis.add(grille);
+    for (let i = -3; i <= 3; i++) chassis.add(mesh(new THREE.BoxGeometry(0.035, 0.42, 0.12), chrome, i * 0.11, 0.62, 2.18));
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 3; i++) chassis.add(mesh(new THREE.BoxGeometry(0.06, 0.1, 0.2), blackM, s * 0.99, 0.82, 1.0 - i * 0.28));
+      chassis.add(mesh(new THREE.BoxGeometry(0.5, 0.12, 0.1), lightM, s * 0.68, 0.8, 2.05, 0, 0, s * 0.2));
+      chassis.add(mesh(new THREE.BoxGeometry(0.55, 0.14, 0.1), tailM, s * 0.6, 0.9, -2.03));
+    }
+    roof(chassis, { zA: 0.6, zC: -1.6, y0: 1.03, yTop: 2.25, rf: 0.05, rb: -0.9, w: 1.75, mat: paint, pillar: blackM });
+    exhaust = [[-0.55, 0.4, -1.95], [-0.38, 0.4, -1.95], [0.38, 0.4, -1.95], [0.55, 0.4, -1.95]];
+  } else if (m === 'lambo') {
+    // superesportivo em cunha: tudo reto e anguloso, asa traseira enorme
+    wr = 0.56; track = 1.08; frontZ = 1.4; rearZ = -1.2; rideH = 0.48; seatY = 0.36;
+    chassis.add(side([[-1.95, 0.32], [-2.0, 1.0], [-1.0, 1.08], [-0.85, 0.92], [0.45, 0.92], [2.15, 0.48], [2.2, 0.32]], 2.2, paint, 0.03));
+    for (const s of [-1, 1]) {
+      chassis.add(mesh(new THREE.BoxGeometry(0.1, 0.35, 0.9), blackM, s * 1.03, 0.7, -0.6, 0, 0, s * 0.15)); // tomadas de ar
+      chassis.add(mesh(new THREE.BoxGeometry(0.5, 0.05, 0.08), lightM, s * 0.62, 0.62, 1.98, 0, -s * 0.5, 0)); // faróis em Y
+      chassis.add(mesh(new THREE.BoxGeometry(0.06, 0.25, 0.08), lightM, s * 0.45, 0.55, 2.04, 0, 0, s * 0.5));
+      chassis.add(mesh(new THREE.BoxGeometry(0.6, 0.06, 0.08), tailM, s * 0.6, 0.85, -2.03));
+      chassis.add(mesh(new THREE.BoxGeometry(0.08, 0.6, 0.2), blackM, s * 0.65, 1.3, -1.75));
+    }
+    chassis.add(mesh(new THREE.BoxGeometry(2.0, 0.08, 0.5), blackM, 0, 1.62, -1.8, 0.12)); // asa
+    windshield(chassis, 0.45, 0.92, 0.6, 1.6, blackM, 0.85);
+    exhaust = [[0, 0.75, -2.0]];
   }
   // volante e assento
   const seat = mesh(new THREE.BoxGeometry(0.9, 0.7, 0.25), dark, 0, seatY + 0.5, -0.65, -0.2);

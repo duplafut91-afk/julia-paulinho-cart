@@ -18,6 +18,16 @@ export const BODIES = [
   { id: 'cometa', name: 'Cometa', desc: 'Foguete de corrida', model: 'rocket', speed: 5, accel: 3, handling: 1, offroad: 0 },
   { id: 'bug', name: 'Buggy', desc: 'Bom na terra', model: 'buggy', speed: 3, accel: 4, handling: 3, offroad: 0.25 },
   { id: 'monstro', name: 'Monstro', desc: 'Rodas gigantes', model: 'monster', speed: 3, accel: 2, handling: 3, offroad: 0.4, weight: 1 },
+  // inspirados em carros reais (versões "de brinquedo", sem marcas)
+  { id: 'fusca', name: 'Fusca', desc: 'Besouro raiz, ágil nas curvas', model: 'fusca', paint: 0x7a4526, paint2: 0x8be024, speed: 2, accel: 4, handling: 4, offroad: 0.1 },
+  { id: 'cronos', name: 'Cronos', desc: 'Sedã equilibrado', model: 'cronos', paint: 0xb3121f, speed: 3, accel: 3, handling: 3, offroad: 0 },
+  { id: 'golf', name: 'Golf', desc: 'Hatch esportivo', model: 'golf', paint: 0xeeeeee, speed: 3, accel: 4, handling: 3, offroad: 0 },
+  { id: 'camaro', name: 'Camaro', desc: 'Muscle car amarelo com faixas', model: 'camaro', paint: 0xffc400, speed: 5, accel: 3, handling: 1, offroad: 0, weight: 1 },
+  { id: 'utv', name: 'UTV', desc: 'Off-road: voa na terra', model: 'utv', paint: 0xff6a00, paint2: 0x222222, speed: 3, accel: 4, handling: 2, offroad: 0.45, weight: 1 },
+  { id: 'bmw', name: 'BMW', desc: 'Cupê alemão com faixas M', model: 'bmw', paint: 0x2b6fd6, speed: 4, accel: 3, handling: 3, offroad: 0 },
+  { id: 'ferrari', name: 'Ferrari', desc: 'Esportivo italiano vermelho', model: 'ferrari', paint: 0xd40000, speed: 5, accel: 3, handling: 2, offroad: 0 },
+  { id: 'maserati', name: 'Maserati', desc: 'Gran turismo elegante', model: 'maserati', paint: 0x14254f, speed: 4, accel: 2, handling: 4, offroad: 0, weight: 1 },
+  { id: 'lambo', name: 'Lamborghini', desc: 'Superesportivo em cunha', model: 'lambo', paint: 0x8ee000, speed: 5, accel: 4, handling: 1, offroad: 0 },
 ];
 
 // Converte atributos (escala 1..5) em parâmetros físicos
