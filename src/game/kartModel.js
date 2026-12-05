@@ -143,6 +143,37 @@ function wheel(r, w, tireMat, hubMat, knobby = false) {
   return g;
 }
 
+// Paulinho e Julia: cabelo, sorriso e óculos no lugar do capacete
+function person(head, f, skin, dark) {
+  const hair = std(0x15100d, { roughness: 0.9 });
+  const smile = std(0xffffff, { roughness: 0.3 });
+  head.add(mesh(new THREE.BoxGeometry(0.34, 0.07, 0.08), smile, 0, -0.24, 0.47)); // sorrisão
+  head.add(mesh(new THREE.SphereGeometry(0.1, 8, 6), skin, 0, -0.04, 0.52)); // nariz
+  for (const s of [-1, 1]) head.add(mesh(new THREE.SphereGeometry(0.11, 8, 6), skin, s * 0.52, 0, 0)); // orelhas
+  if (f === 'paulinho') {
+    // cabelo baixinho, barba cheia e óculos escuros em cima da cabeça
+    head.add(mesh(new THREE.SphereGeometry(0.545, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.36), hair, 0, 0.02, -0.02, -0.15));
+    const beard = mesh(new THREE.SphereGeometry(0.54, 18, 10, 0, Math.PI * 2, Math.PI * 0.55, Math.PI * 0.45), hair, 0, 0.02, 0.02);
+    head.add(beard);
+    head.add(mesh(new THREE.BoxGeometry(0.4, 0.06, 0.08), hair, 0, -0.14, 0.48)); // bigode
+    head.add(mesh(new THREE.BoxGeometry(0.36, 0.07, 0.09), smile, 0, -0.25, 0.5)); // sorriso aparece na barba
+    for (const s of [-1, 1]) head.add(mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 12), dark, s * 0.17, 0.5, 0.22, -0.9));
+    head.add(mesh(new THREE.BoxGeometry(0.75, 0.04, 0.05), dark, 0, 0.53, 0.2, -0.9));
+  } else {
+    // cabelo preso (coque/rabo), óculos redondos cor-de-rosa
+    head.add(mesh(new THREE.SphereGeometry(0.55, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), hair, 0, 0.03, -0.04, -0.2));
+    head.add(mesh(new THREE.SphereGeometry(0.2, 10, 8), hair, 0, 0.25, -0.55));
+    head.add(mesh(new THREE.CapsuleGeometry(0.1, 0.35, 3, 6), hair, 0, -0.05, -0.62, 0.25));
+    head.add(mesh(new THREE.SphereGeometry(0.07, 8, 6), std(0xff6fc4), 0, 0.38, -0.5)); // prendedor
+    const pink = std(0xff5fb0, { roughness: 0.3, metalness: 0.2 });
+    for (const s of [-1, 1]) {
+      head.add(mesh(new THREE.TorusGeometry(0.17, 0.035, 6, 16), pink, s * 0.19, 0.08, 0.5));
+      head.add(mesh(new THREE.SphereGeometry(0.05, 6, 5), std(0xffd23f), s * 0.5, -0.18, 0.05)); // brinquinho
+    }
+    head.add(mesh(new THREE.BoxGeometry(0.1, 0.03, 0.04), pink, 0, 0.12, 0.52));
+  }
+}
+
 function driver(ch) {
   const g = new THREE.Group();
   const suit = std(ch.color, { roughness: 0.6 });
@@ -174,6 +205,7 @@ function driver(ch) {
     head.add(mesh(new THREE.SphereGeometry(0.13, 10, 8), white, s * 0.19, 0.08, 0.43));
     head.add(mesh(new THREE.SphereGeometry(0.065, 8, 6), dark, s * 0.19, 0.08, 0.54));
   }
+  if (f === 'paulinho' || f === 'julia') { person(head, f, skin, dark); return g; }
   // capacete aberto (casquete) com a cor de destaque
   const helm = mesh(new THREE.SphereGeometry(0.56, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), acc, 0, 0.04, -0.03, -0.25);
   head.add(helm);

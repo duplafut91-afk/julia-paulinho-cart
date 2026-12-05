@@ -1,6 +1,8 @@
 // Dados de jogo: personagens, carrocerias, dificuldades, itens e pistas.
 
 export const CHARACTERS = [
+  { id: 'paulinho', name: 'Paulinho', desc: 'O pai piloto, barba e óculos na cabeça', color: 0xffc928, accent: 0xa9cbe8, skin: 0x7a4a2e, feature: 'paulinho', weight: 4, speed: 0.6, accel: 0.2, handling: 0 },
+  { id: 'julia', name: 'Julia', desc: 'A filha estilosa de óculos rosa', color: 0xfff29a, accent: 0xff6fc4, skin: 0x7e4b2f, feature: 'julia', weight: 2, speed: 0, accel: 0.8, handling: 0.6 },
   { id: 'rex', name: 'Rex', desc: 'Dinossauro brutamontes', color: 0x3fbf4a, accent: 0xffd23f, skin: 0x58d468, feature: 'dino', weight: 5, speed: 1, accel: -1, handling: -0.5 },
   { id: 'kiko', name: 'Kiko', desc: 'Macaco equilibrado', color: 0xc26a2e, accent: 0xfff1c9, skin: 0x8a4b25, feature: 'monkey', weight: 3, speed: 0, accel: 0, handling: 0 },
   { id: 'nina', name: 'Nina', desc: 'Gata ágil', color: 0x9b5de5, accent: 0xffffff, skin: 0xf2e6ff, feature: 'cat', weight: 1, speed: -0.5, accel: 1.2, handling: 0.6 },

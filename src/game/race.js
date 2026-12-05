@@ -160,6 +160,7 @@ export class Race {
     this.onFinish = null;
     this.deadline = null;
     for (const k of this.humans) k.human.camRig.update(0, k, { intro: INTRO_TIME, introCenter: this.introCenter });
+    audio.loadVoice('julia', 'assets/voz-julia.m4a');
     audio.playMusic(trackDef.music);
     audio.setMusicTempo(1);
     this.message(trackDef.name, 2.6, 'big');
@@ -227,6 +228,15 @@ export class Race {
           this.rumble(k, 1, 0.8, 350); this.shake(k, 0.8, 0.5);
         }
         if (d.by && d.by.human && d.by !== k) this.message(`Acertou ${k.human ? k.human.label : k.name}! 🎯`, 1.4, 'good', d.by);
+        // a Julia comemora com a própria voz quando acerta alguém
+        if (d.by && d.by !== k && d.by.character.id === 'julia') {
+          let vol = 1, pan = 0;
+          if (!d.by.human) {
+            const dist = Math.min(...this.humans.map((h) => Math.hypot(h.x - d.by.x, h.z - d.by.z)));
+            vol = clamp(1 - dist / 70, 0, 1);
+          } else if (this.humans.length > 1) pan = d.by.human.index ? 0.4 : -0.4;
+          if (vol > 0.15) this.audio.playVoice('julia', { volume: vol, pan });
+        }
         break;
       }
       case 'hazardHit': if (isP) { this.rumble(k, 0.9, 0.7, 300); this.shake(k, 0.6, 0.4); } break;

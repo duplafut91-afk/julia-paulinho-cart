@@ -37,6 +37,8 @@ const ENGINE_PROFILES = {
 
 // Buzina de cada piloto: [nota MIDI, duração, onda] em sequência
 const HORNS = {
+  paulinho: { notes: [[50, 0.18], [50, 0.12], [57, 0.4]], type: 'sawtooth', chord: [0, 4], vol: 0.1 },
+  julia: { notes: [[79, 0.1], [84, 0.1], [88, 0.25]], type: 'triangle', chord: [0, 4], vol: 0.13 },
   rex:   { notes: [[43, 0.45]], type: 'sawtooth', chord: [0, 3], vol: 0.13 },
   kiko:  { notes: [[67, 0.1], [72, 0.1], [67, 0.1], [72, 0.15]], type: 'square', chord: [0], vol: 0.11 },
   nina:  { notes: [[76, 0.35]], type: 'triangle', chord: [0], glide: 0.7, vol: 0.14 },
@@ -128,6 +130,33 @@ export class AudioEngine {
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f); f.connect(g); g.connect(bus || this.sfxBus);
     s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
+  }
+
+  // ---------- vozes gravadas ----------
+  loadVoice(name, url) {
+    if (!this.ctx) return;
+    this.voices = this.voices || {};
+    if (this.voices[name] !== undefined) return;
+    this.voices[name] = null;
+    fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then((ab) => new Promise((ok, fail) => { const p = this.ctx.decodeAudioData(ab, ok, fail); if (p && p.then) p.then(ok, fail); }))
+      .then((buf) => { this.voices[name] = buf; })
+      .catch(() => { delete this.voices[name]; });
+  }
+
+  playVoice(name, { volume = 1, pan = 0 } = {}) {
+    const buf = this.voices && this.voices[name];
+    if (!buf || !this.ctx || !this.enabled) return false;
+    const now = this.ctx.currentTime;
+    if (this._voiceEnd && now < this._voiceEnd) return false; // não sobrepõe falas
+    const s = this.ctx.createBufferSource(); s.buffer = buf;
+    const g = this.ctx.createGain(); g.gain.value = 1.6 * volume;
+    let node = g;
+    if (pan && this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); node = p; }
+    s.connect(g); node.connect(this.sfxBus);
+    s.start(now);
+    this._voiceEnd = now + buf.duration + 1;
+    return true;
   }
 
   // ---------- efeitos ----------
