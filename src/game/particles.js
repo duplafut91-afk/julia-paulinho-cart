@@ -143,6 +143,37 @@ export class Effects {
     }
   }
 
+  // fumaça branca do pneu (drift, freada, patinada)
+  tireSmoke(x, y, z, s = 1) {
+    this.smoke.emit({ x: x + (Math.random() - 0.5) * 0.6, y: y + 0.25, z: z + (Math.random() - 0.5) * 0.6, vx: (Math.random() - 0.5) * 1.5, vy: 0.8 + Math.random() * 1.2, vz: (Math.random() - 0.5) * 1.5, life: 0.6 + Math.random() * 0.4, size: 0.9 * s, size1: 2.6 * s, color: 0xe8e8ec, color1: 0xcfcfd6, alpha: 0.26, alpha1: 0, drag: 1.8 });
+  }
+
+  // partículas do terreno levantadas pelas rodas
+  surface(kind, x, y, z, vx, vz, dustColor) {
+    switch (kind) {
+      case 'dust':
+        this.smoke.emit({ x, y: y + 0.3, z, vx: vx + (Math.random() - 0.5) * 2, vy: 1 + Math.random() * 1.5, vz: vz + (Math.random() - 0.5) * 2, life: 0.7 + Math.random() * 0.5, size: 1.3, size1: 4, color: dustColor || 0xb08a5a, alpha: 0.45, alpha1: 0, drag: 2 });
+        break;
+      case 'sand':
+        this.smoke.emit({ x, y: y + 0.3, z, vx: vx + (Math.random() - 0.5) * 3, vy: 1.5 + Math.random() * 2, vz: vz + (Math.random() - 0.5) * 3, life: 0.8, size: 1.4, size1: 4.6, color: 0xe6cf98, alpha: 0.5, alpha1: 0, drag: 1.8 });
+        if (Math.random() < 0.5) this.smoke.emit({ x, y: y + 0.2, z, vx: vx * 1.5, vy: 3 + Math.random() * 2, vz: vz * 1.5, life: 0.5, size: 0.4, size1: 0.3, color: 0xd8b878, alpha: 0.9, alpha1: 0, gravity: 18 });
+        break;
+      case 'grass':
+        this.smoke.emit({ x, y: y + 0.2, z, vx: vx + (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 3, vz: vz + (Math.random() - 0.5) * 3, life: 0.6, size: 0.45, size1: 0.35, color: Math.random() < 0.5 ? 0x4c9a2a : 0x7a5a30, alpha: 1, alpha1: 0, gravity: 16 });
+        break;
+      case 'snow':
+        this.smoke.emit({ x, y: y + 0.3, z, vx: vx + (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 2.5, vz: vz + (Math.random() - 0.5) * 3, life: 0.9, size: 1.1, size1: 3.4, color: 0xffffff, alpha: 0.75, alpha1: 0, drag: 1.4, gravity: 3 });
+        break;
+      case 'ice':
+        if (Math.random() < 0.3) this.glow.emit({ x, y: y + 0.15, z, vx: vx * 0.5 + (Math.random() - 0.5) * 2, vy: 1 + Math.random() * 2, vz: vz * 0.5 + (Math.random() - 0.5) * 2, life: 0.35, size: 0.35, size1: 0.1, color: 0xe8faff, gravity: 10 });
+        break;
+      case 'splash':
+        for (let i = 0; i < 2; i++) this.smoke.emit({ x, y: y + 0.2, z, vx: vx * 0.6 + (Math.random() - 0.5) * 5, vy: 3 + Math.random() * 4, vz: vz * 0.6 + (Math.random() - 0.5) * 5, life: 0.55, size: 0.7, size1: 1.4, color: 0xd8f4ff, alpha: 0.8, alpha1: 0, gravity: 22 });
+        break;
+      default: break;
+    }
+  }
+
   splash(x, y, z, color = 0xbfefff, n = 40) {
     this.smoke.burst(n, () => ({ x, y, z, vx: (Math.random() - 0.5) * 10, vy: 6 + Math.random() * 10, vz: (Math.random() - 0.5) * 10, life: 0.8 + Math.random() * 0.5, size: 1.2, size1: 0.4, color, alpha: 0.9, alpha1: 0, gravity: 22 }));
   }

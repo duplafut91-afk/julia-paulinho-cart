@@ -4,9 +4,20 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 // Material único compartilhado por todos os karts (cores por vértice): reduz chamadas de desenho
 // de ~40 por kart para ~6, essencial para celulares.
+// Na qualidade alta a pintura ganha verniz (clearcoat) e reflete o céu; na média, reflexo PBR simples.
 let SHARED_MAT = null;
+let KART_Q = 'medium';
+export function setKartQuality(q) {
+  if (q === KART_Q && SHARED_MAT) return;
+  KART_Q = q;
+  SHARED_MAT = null;
+}
 function sharedMat() {
-  if (!SHARED_MAT) SHARED_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.22 });
+  if (!SHARED_MAT) {
+    SHARED_MAT = KART_Q === 'high'
+      ? new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.12, envMapIntensity: 1.1 })
+      : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.36, metalness: 0.3, envMapIntensity: 1.0 });
+  }
   return SHARED_MAT;
 }
 
@@ -450,12 +461,14 @@ export function buildKart(ch, body) {
   // rodas
   const wheels = [];
   const steerPivots = [];
+  const pivots = [];
   for (const [x, z, front] of [[-track, frontZ, true], [track, frontZ, true], [-track, rearZ, false], [track, rearZ, false]]) {
     const pivot = new THREE.Group();
     pivot.position.set(x, wr, z);
     const w = wheel(front ? wr : wr * (m === 'muscle' ? 1.12 : 1), ww, tireMat, chrome, knobby);
     pivot.add(w);
     root.add(pivot);
+    pivots.push(pivot);
     wheels.push(w.userData.spin);
     if (front) steerPivots.push(pivot);
   }
@@ -489,7 +502,7 @@ export function buildKart(ch, body) {
   for (const w of wheels) mergeInto(w);
 
   return {
-    root, chassis, wheels, steerPivots, wheelRadius: wr, shield, marker, blob,
+    root, chassis, wheels, steerPivots, pivots, pivotY: pivots.map((p) => p.position.y), wheelRadius: wr, shield, marker, blob,
     head: drv.userData.head,
     exhaust: exhaust.map((e) => new THREE.Vector3(e[0], e[1], e[2] - 0.1)),
     rearWheels: [new THREE.Vector3(-track, 0.1, rearZ), new THREE.Vector3(track, 0.1, rearZ)],

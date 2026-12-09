@@ -1,5 +1,6 @@
 // Inteligência artificial dos adversários
 import { clamp, wrapAngle, rand } from '../util.js';
+import { surf } from '../world/surfaces.js';
 
 export class AIDriver {
   constructor(kart, track, diff, personality = {}) {
@@ -47,10 +48,20 @@ export class AIDriver {
         if (Math.random() < p) this.followSc = sc;
       }
     }
+    // reapareceu (resgate/queda): esquece o atalho
+    if (k.respawnT > 0) this.followSc = null;
+    let inSc = false;
     if (this.followSc) {
-      if (q.sc === this.followSc && q.scIndex >= this.followSc.m - 4) this.followSc = null;
-      else if (((k.t - this.followSc.t1 + 1) % 1) < 0.2 && q.sc === this.followSc && q.scIndex > this.followSc.m / 2 && q.scDist > 15) this.followSc = null;
+      const sc = this.followSc;
+      inSc = q.sc === sc && q.scDist < sc.corridor + 2;
+      if (inSc) this.enteredSc = true;
+      const pastEntry = ((k.t - sc.t0 + 1) % 1) * tr.length;
+      if (inSc && q.scIndex >= sc.m - 4) { this.followSc = null; inSc = false; }
+      // saiu do atalho depois de entrar, ou passou da entrada sem entrar: volta para a pista
+      else if (!inSc && this.enteredSc && q.scDist > sc.corridor + 6) { this.followSc = null; }
+      else if (!inSc && !this.enteredSc && pastEntry > 30 && pastEntry < tr.length / 2) { this.followSc = null; }
     }
+    if (!this.followSc) this.enteredSc = false;
 
     // ponto alvo
     const look = 9 + sp * 0.5;
@@ -63,7 +74,18 @@ export class AIDriver {
       if (d < 50) curvSign += tr.curv[i];
     }
     let onBridge = tr.isBridge(k.t) || tr.isBridge((k.t + 40 / tr.length) % 1);
-    if (this.followSc && q.sc === this.followSc) {
+    // salto sobre um vão logo à frente: centraliza, acelera tudo e não derrapa
+    const gapAhead = tr.gapRampAhead(k.t, 70 + sp);
+    if (gapAhead) onBridge = true;
+    // superfície escorregadia à frente (gelo, poças): reduz a velocidade de curva
+    let gripAhead = 1;
+    for (const z of tr.zones) {
+      const S = surf(z.surface);
+      if (S.grip >= 10) continue;
+      const d0 = ((z.t0 - k.t + 1) % 1) * tr.length;
+      if (d0 < 45 || tr.inRange(k.t, z.t0, z.t1)) gripAhead = Math.min(gripAhead, 0.55 + S.grip / 30);
+    }
+    if (this.followSc && inSc) {
       const sc = this.followSc;
       const j = Math.min(sc.m - 1, q.scIndex + Math.round(look / 2.5));
       tx = sc.px[j]; tz = sc.pz[j];
@@ -98,7 +120,7 @@ export class AIDriver {
       }
     };
     for (const o of race.obstacles) check(o.x, o.z, o.r, 1.5);
-    for (const it of race.items.groundHazards()) check(it.x, it.z, it.r, 1.2);
+    for (const it of race.items.groundHazards()) check(it.x, it.z, it.r || 3.6, 1.2);
     for (const h of race.hazards.list) if (h.dangerAt) { const p = h.dangerAt(); if (p) check(p.x, p.z, p.r, 1.4); }
     this.avoid = clamp(this.avoid, -0.7, 0.7);
 
@@ -112,8 +134,9 @@ export class AIDriver {
     let throttle = 1, brake = 0;
     // velocidade máxima que o kart consegue fazer na curva à frente (raio mínimo = v / taxa de giro)
     const turnRate = k.stats.handling * 0.78;
-    const maxForCurve = Math.min(60, Math.max(15, ((8 * turnRate) / Math.max(curvAhead, 0.01)) * (0.85 + this.skill * 0.35)));
-    if (sp > maxForCurve && !k.drifting) { throttle = 0.4; if (sp > maxForCurve + 6) brake = 0.5; }
+    const maxForCurve = Math.min(60, Math.max(15, ((8 * turnRate) / Math.max(curvAhead, 0.01)) * (0.85 + this.skill * 0.35) * gripAhead));
+    if (sp > maxForCurve && !k.drifting && !gapAhead) { throttle = 0.4; if (sp > maxForCurve + 6) brake = 0.5; }
+    if (gapAhead) { this.avoid = 0; this.driftHold = false; }
 
     // erros ocasionais em dificuldades baixas
     this.mistakeT -= dt;
@@ -125,7 +148,7 @@ export class AIDriver {
     let driftHeld = false, driftPressed = false;
     const curvNow = Math.abs(curvSign) / 6;
     const dirNow = Math.sign(curvSign);
-    if (!this.driftHold && !onBridge && sp > 20 && curvNow > 0.07 && Math.abs(steer) > 0.35 && Math.sign(steer) === dirNow && Math.random() < 0.02 + this.skill * 0.12) {
+    if (!this.driftHold && !onBridge && k.frozenT <= 0 && sp > 20 && curvNow > 0.07 && Math.abs(steer) > 0.35 && Math.sign(steer) === dirNow && Math.random() < 0.02 + this.skill * 0.12) {
       this.driftHold = true;
     }
     if (this.driftHold) {
@@ -189,6 +212,12 @@ export class AIDriver {
       case 'mine': use = behindClose || this.itemHeld > 7; break;
       case 'nitro': case 'hyper': use = (curvAhead < 0.05 && !this.track.isBridge(k.t)) || k.surface !== 'road' || this.itemHeld > 10; break;
       case 'shield': use = race.items.isTargeted(k) || this.itemHeld > 3; break;
+      case 'forcefield': use = race.items.isTargeted(k) || behindClose || this.itemHeld > 5; break;
+      case 'superTurbo': case 'speedMult': use = (curvAhead < 0.06 && !this.track.isBridge(k.t)) || k.surface !== 'road' || this.itemHeld > 4; break;
+      case 'lightning': use = k.place > 2 || this.itemHeld > 5; break;
+      case 'freeze': use = !!aheadClose || this.itemHeld > 6; break;
+      case 'tornado': if (aheadClose && Math.random() < 0.6) { use = true; inp.throwForward = true; } else use = behindClose || this.itemHeld > 6; break;
+      case 'teleport': use = (k.q.onMain && !this.track.gapRampAhead(k.t, 80)) && (this.itemHeld > 1.5); break;
       default: use = true;
     }
     inp.throwForward = inp.throwForward && use;

@@ -9,7 +9,16 @@ export const ITEM_ICONS = {
   shield: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="rgba(76,201,240,.45)" stroke="#4cc9f0" stroke-width="4"/><ellipse cx="24" cy="22" rx="8" ry="5" fill="rgba(255,255,255,.75)" transform="rotate(-30 24 22)"/></svg>`,
   mine: `<svg viewBox="0 0 64 64"><g stroke="#9b5de5" stroke-width="5" stroke-linecap="round"><path d="M32 6V58M6 32H58M13 13L51 51M51 13L13 51"/></g><circle cx="32" cy="32" r="17" fill="#3a2a5a" stroke="#120020" stroke-width="3"/><circle cx="32" cy="27" r="4" fill="#ff2a6d"/></svg>`,
   hyper: `<svg viewBox="0 0 64 64"><defs><linearGradient id="hg" x1="0" x2="1"><stop offset="0" stop-color="#06d6a0"/><stop offset=".5" stop-color="#3ee0ff"/><stop offset="1" stop-color="#b388ff"/></linearGradient></defs><path d="M38 4 L14 36 L30 36 L24 60 L50 24 L34 24Z" fill="url(#hg)" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>`,
+  lightning: `<svg viewBox="0 0 64 64"><ellipse cx="32" cy="16" rx="22" ry="11" fill="#5a6a8a" stroke="#2a3348" stroke-width="3"/><path d="M34 22 L22 42 L32 42 L26 60 L46 34 L35 34 L40 22Z" fill="#ffe14d" stroke="#7a5a00" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
+  tornado: `<svg viewBox="0 0 64 64"><g fill="none" stroke-linecap="round" stroke-width="5"><path d="M8 10 H56" stroke="#9ad7ff"/><path d="M14 22 H50" stroke="#cfe8ff"/><path d="M20 34 H44" stroke="#9ad7ff"/><path d="M26 45 H38" stroke="#cfe8ff"/><path d="M30 55 H34" stroke="#9ad7ff"/></g></svg>`,
+  superTurbo: `<svg viewBox="0 0 64 64"><g stroke="#5a2a00" stroke-width="2.5"><rect x="6" y="20" width="14" height="30" rx="5" fill="#ff7b00"/><rect x="25" y="14" width="14" height="36" rx="5" fill="#ffb703"/><rect x="44" y="20" width="14" height="30" rx="5" fill="#ff7b00"/></g><path d="M34 20 L27 34 L32 34 L28 46 L38 30 L33 30 L37 20Z" fill="#fff"/></svg>`,
+  forcefield: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="25" fill="rgba(62,224,255,.25)" stroke="#7cf5ff" stroke-width="3"/><path d="M32 14 L45 21.5 V36.5 L32 44 L19 36.5 V21.5Z" fill="none" stroke="#7cf5ff" stroke-width="3"/><path d="M32 22 L38 25.5 V32.5 L32 36 L26 32.5 V25.5Z" fill="#3ee0ff"/></svg>`,
+  freeze: `<svg viewBox="0 0 64 64"><g stroke="#a8e6ff" stroke-width="5" stroke-linecap="round"><path d="M32 6V58M9.5 19L54.5 45M54.5 19L9.5 45"/></g><g stroke="#ffffff" stroke-width="3" stroke-linecap="round"><path d="M26 12 L32 18 L38 12M26 52 L32 46 L38 52"/></g><circle cx="32" cy="32" r="7" fill="#e8faff" stroke="#3a8ad8" stroke-width="2"/></svg>`,
+  teleport: `<svg viewBox="0 0 64 64"><ellipse cx="32" cy="50" rx="22" ry="7" fill="none" stroke="#d16bff" stroke-width="4"/><ellipse cx="32" cy="14" rx="22" ry="7" fill="none" stroke="#f0c8ff" stroke-width="4"/><path d="M32 44 V22 M24 30 L32 22 L40 30" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  speedMult: `<svg viewBox="0 0 64 64"><path d="M8 48 A26 26 0 0 1 56 48" fill="none" stroke="#ffd23f" stroke-width="6" stroke-linecap="round"/><path d="M32 48 L46 26" stroke="#fff" stroke-width="5" stroke-linecap="round"/><text x="32" y="62" text-anchor="middle" font-size="15" font-weight="900" fill="#ffd23f" font-family="sans-serif">x1.25</text></svg>`,
 };
+const EFFECT_ICON = { forcefield: 'forcefield', shield: 'shield', speedMult: 'speedMult', hyper: 'hyper', freeze: 'freeze', lightning: 'lightning' };
+const SURF_NAME = { ice: '🧊 GELO', sand: '🏜 AREIA', snow: '❄ NEVE', puddle: '💧 POÇA', dirt: '🟤 TERRA', grass: '🌿 GRAMA', rock: '🪨 PEDRA', pavement: '⬜ CALÇADA' };
 const ROULETTE = Object.keys(ITEM_ICONS);
 
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -25,7 +34,10 @@ class HudView {
       <div class="hud-lap">VOLTA <b class="hud-lap-n">1/3</b></div>
       <div class="hud-time">0:00.000</div>
       <div class="hud-laptimes"></div>
-      <div class="hud-item"><div class="hud-item-icon"></div><div class="hud-item-name"></div><div class="hud-item-hint">B</div></div>
+      <div class="hud-item"><div class="hud-item-icon"></div><div class="hud-item-count"></div><div class="hud-item-name"></div><div class="hud-item-hint">B</div></div>
+      <div class="hud-fx"></div>
+      <div class="hud-surface hidden"></div>
+      <div class="hud-flash"></div>
       <div class="hud-speed"><svg viewBox="0 0 120 70"><path d="M10 64 A50 50 0 0 1 110 64" class="spd-bg"/><path d="M10 64 A50 50 0 0 1 110 64" class="spd-fg"/></svg><div><b class="hud-speed-n">0</b><small>km/h</small></div></div>
       <div class="hud-drift"><span></span><span></span><span></span></div>
       <div class="hud-center"></div>
@@ -38,7 +50,7 @@ class HudView {
     this.el = el;
     const q = (c) => el.querySelector('.' + c);
     this.$ = {};
-    for (const c of ['hud-place', 'hud-place-n', 'hud-place-of', 'hud-lap-n', 'hud-time', 'hud-laptimes', 'hud-item', 'hud-item-icon', 'hud-item-name', 'hud-item-hint', 'hud-speed', 'hud-speed-n', 'hud-drift', 'hud-center', 'hud-count', 'hud-wrong', 'hud-lookback', 'hud-timeleft', 'hud-done']) this.$[c] = q(c);
+    for (const c of ['hud-place', 'hud-place-n', 'hud-place-of', 'hud-lap-n', 'hud-time', 'hud-laptimes', 'hud-item', 'hud-item-icon', 'hud-item-count', 'hud-item-name', 'hud-item-hint', 'hud-fx', 'hud-surface', 'hud-flash', 'hud-speed', 'hud-speed-n', 'hud-drift', 'hud-center', 'hud-count', 'hud-wrong', 'hud-lookback', 'hud-timeleft', 'hud-done']) this.$[c] = q(c);
     this.arc = el.querySelector('.spd-fg');
     this.lastItem = undefined; this.rollIdx = 0; this.lastCount = 0; this._lt = '';
     this.speedCanvas = document.createElement('canvas');
@@ -75,6 +87,24 @@ class HudView {
       $['hud-item-icon'].innerHTML = st.item ? ITEM_ICONS[st.item] : '';
       $['hud-item-name'].textContent = st.item ? ITEMS[st.item].name : '';
     }
+    const cnt = st.item && st.itemCount > 1 ? `x${st.itemCount}` : '';
+    if ($['hud-item-count'].textContent !== cnt) $['hud-item-count'].textContent = cnt;
+    // efeitos ativos com tempo restante (anel que esvazia)
+    const fxKey = st.effects.map((e) => e.id + Math.ceil(e.t * 4)).join(',');
+    if (fxKey !== this._fxKey) {
+      this._fxKey = fxKey;
+      $['hud-fx'].innerHTML = st.effects.map((e) => {
+        const frac = Math.max(0, Math.min(1, e.t / e.max));
+        return `<div class="fx-pill${e.bad ? ' bad' : ''}"><svg viewBox="0 0 40 40" class="fx-ring"><circle cx="20" cy="20" r="17" class="bg"/><circle cx="20" cy="20" r="17" class="fg" style="stroke-dashoffset:${(107 * (1 - frac)).toFixed(1)}"/></svg><div class="fx-ico">${ITEM_ICONS[EFFECT_ICON[e.id]] || ''}</div><b>${Math.ceil(e.t)}</b></div>`;
+      }).join('');
+    }
+    // superfície escorregadia/lenta sob o kart
+    const sn = SURF_NAME[st.surface] || '';
+    if (sn !== this._surf) { this._surf = sn; $['hud-surface'].textContent = sn; $['hud-surface'].classList.toggle('hidden', !sn || st.state !== 'running'); }
+    // clarão (raio, teletransporte)
+    const fl = $['hud-flash'];
+    const fo = st.flash > 0.01 ? Math.min(0.85, st.flash) : 0;
+    if (fo !== this._flash) { this._flash = fo; fl.style.opacity = fo; if (fo) fl.style.background = '#' + st.flashColor.toString(16).padStart(6, '0'); }
     const dev = input ? input.lastDevice : 'gamepad';
     const hint = dev === 'keyboard' ? 'E' : dev === 'remote' ? 'ITEM' : 'B';
     if ($['hud-item-hint'].textContent !== hint) $['hud-item-hint'].textContent = hint;
@@ -174,6 +204,7 @@ export class Hud {
     g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 12; path(); g.stroke();
     g.strokeStyle = '#e8e8f0'; g.lineWidth = 7; path(); g.stroke();
     for (const sc of track.shortcuts) {
+      if (sc.secret) continue;
       g.strokeStyle = sc.bridge ? '#ff8a3a' : '#c9a36a'; g.lineWidth = 4; g.setLineDash([4, 4]);
       g.beginPath(); for (let i = 0; i < sc.m; i++) { const [x, y] = P(sc.px[i], sc.pz[i]); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
       g.setLineDash([]);

@@ -1,6 +1,6 @@
 // Telas de menu
 import { h, button, option } from './nav.js';
-import { CHARACTERS, BODIES, TRACKS, MODES, DIFFICULTIES, DIFF_ORDER, computeStats, POINTS } from '../config.js';
+import { CHARACTERS, BODIES, TRACKS, MODES, DIFFICULTIES, DIFF_ORDER, computeStats, POINTS, CUPS } from '../config.js';
 import { ACTIONS, describeBinding, STANDARD_BUTTON_NAMES, STANDARD_AXIS_NAMES, standardProfile } from '../input/bindings.js';
 import { Track } from '../world/track.js';
 import { formatTime } from '../util.js';
@@ -113,14 +113,25 @@ export function characterScreen(app, { player = 0 } = {}) {
 }
 
 // ---------------- PISTA ----------------
+const THEME_COL = { tropical: '#3fbf4a', urban: '#b388ff', volcano: '#ff6a00', forest: '#2f9e44', desert: '#e0a050', ice: '#7cd3ff', island: '#ffb347', metro: '#ff2a6d' };
+const NEW_TRACKS = new Set(['forest', 'desert', 'ice', 'island', 'metro']);
+const previewCache = new Map();
 function trackPreview(def) {
+  // o desenho é feito uma vez por pista e copiado (montar a Track custa alguns ms)
+  if (previewCache.has(def.id)) {
+    const src = previewCache.get(def.id);
+    const c = h('canvas', { width: src.width, height: src.height });
+    c.getContext('2d').drawImage(src, 0, 0);
+    return c;
+  }
   const c = h('canvas', { width: 520, height: 360 });
+  previewCache.set(def.id, c);
   const tr = new Track(def);
   const g = c.getContext('2d');
   const b = tr.bounds();
   const s = Math.min(480 / (b.maxX - b.minX), 320 / (b.maxZ - b.minZ));
   const ox = 260 - ((b.minX + b.maxX) / 2) * s, oz = 180 - ((b.minZ + b.maxZ) / 2) * s;
-  const col = def.theme === 'tropical' ? '#3fbf4a' : def.theme === 'urban' ? '#b388ff' : '#ff6a00';
+  const col = THEME_COL[def.theme] || '#ff6a00';
   g.lineCap = 'round'; g.lineJoin = 'round';
   g.beginPath();
   for (let i = 0; i <= tr.n; i += 3) { const x = tr.px[i % tr.n] * s + ox, y = tr.pz[i % tr.n] * s + oz; i ? g.lineTo(x, y) : g.moveTo(x, y); }
@@ -128,12 +139,17 @@ function trackPreview(def) {
   g.strokeStyle = col; g.lineWidth = 22; g.stroke();
   g.strokeStyle = '#fff'; g.lineWidth = 10; g.stroke();
   for (const sc of tr.shortcuts) {
+    if (sc.secret) continue; // atalhos secretos não aparecem no mapa
     g.beginPath(); for (let i = 0; i < sc.m; i++) { const x = sc.px[i] * s + ox, y = sc.pz[i] * s + oz; i ? g.lineTo(x, y) : g.moveTo(x, y); }
     g.setLineDash([8, 8]); g.strokeStyle = '#ffd23f'; g.lineWidth = 5; g.stroke(); g.setLineDash([]);
   }
+  // saltos sobre vãos
+  for (const r of tr.gaps) { const f2 = tr.frameAt((r.g0 + r.g1) / 2 / tr.length); g.fillStyle = '#ff4d4d'; g.beginPath(); g.arc(f2.x * s + ox, f2.z * s + oz, 10, 0, 7); g.fill(); }
   const f = tr.frameAt(0);
   g.fillStyle = '#ff2a6d'; g.beginPath(); g.arc(f.x * s + ox, f.z * s + oz, 9, 0, 7); g.fill();
-  return c;
+  const out = h('canvas', { width: 520, height: 360 });
+  out.getContext('2d').drawImage(c, 0, 0);
+  return out;
 }
 
 export function trackScreen(app) {
@@ -142,8 +158,9 @@ export function trackScreen(app) {
   const cards = TRACKS.map((t, i) => {
     const rec = app.records[t.id];
     const card = h('div', { class: 'card track focusable' + (i === cfg.track ? ' sel' : '') },
+      NEW_TRACKS.has(t.id) ? h('span', { class: 'new' }, 'NOVA') : null,
       trackPreview(t), h('h3', {}, t.name), h('p', {}, t.subtitle),
-      h('p', { style: 'margin-top:6px;color:#ffd23f' }, rec && rec.bestLap ? `Melhor volta: ${formatTime(rec.bestLap)}` : ' '));
+      h('p', { style: 'margin-top:4px;color:#ffd23f' }, rec && rec.bestLap ? `Melhor volta: ${formatTime(rec.bestLap)}` : ' '));
     card.addEventListener('click', () => { cfg.track = i; start(); });
     card._onFocus = () => { cards.forEach((c) => c.classList.remove('sel')); card.classList.add('sel'); cfg.track = i; };
     return card;
@@ -159,25 +176,39 @@ export function trackScreen(app) {
   const el = screen('bg',
     h('h2', { class: 'title' }, 'Escolha a pista'),
     h('p', { class: 'sub' }, MODES[cfg.mode].name),
-    h('div', { class: 'row' }, ...cards),
-    h('div', { class: 'menu', style: 'margin-top:18px;min-width:460px' }, ...opts, button('🏁  Correr!', start, { cls: 'primary' })),
+    h('div', { class: 'track-grid' }, ...cards),
+    h('div', { class: 'menu', style: 'margin-top:12px;min-width:460px' }, ...opts, button('🏁  Correr!', start, { cls: 'primary' })),
   );
   return { el, onBack: () => app.go('character', { player: app.players - 1 }), focus: '.card.sel', title: 'Escolha da pista' };
 }
 
 export function champSetupScreen(app) {
-  const s = app.settings;
+  const s = app.settings, cfg = app.cfg;
+  if (cfg.cup === undefined) cfg.cup = 0;
+  const preview = h('div', { class: 'row', style: 'margin-bottom:14px' });
+  const showCup = () => {
+    preview.replaceChildren(...CUPS[cfg.cup].tracks.slice(0, 4).map((ti, i) => h('div', { class: 'card track', style: 'width:220px' }, trackPreview(TRACKS[ti]), h('h3', { style: 'font-size:16px' }, `${i + 1}. ${TRACKS[ti].name}`))),
+      ...(CUPS[cfg.cup].tracks.length > 4 ? [h('div', { class: 'card', style: 'width:150px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900' }, `+${CUPS[cfg.cup].tracks.length - 4} pistas`)] : []));
+  };
+  const cupCards = CUPS.map((c, i) => {
+    const card = h('div', { class: 'card focusable' + (i === cfg.cup ? ' sel' : '') }, h('h3', {}, '🏆 ' + c.name), h('small', {}, c.tracks.map((ti) => TRACKS[ti].name).join(' · ')));
+    card._onFocus = () => { cupCards.forEach((x) => x.classList.remove('sel')); card.classList.add('sel'); cfg.cup = i; showCup(); };
+    card.addEventListener('click', () => { cfg.cup = i; app.saveSettings(); app.startChampionship(i); });
+    return card;
+  });
+  showCup();
   const el = screen('bg',
     h('h2', { class: 'title' }, '🏆 Campeonato'),
-    h('p', { class: 'sub' }, 'Três pistas seguidas. A IA fica mais forte a cada corrida. Pontos: ' + POINTS.join(' · ')),
-    h('div', { class: 'row', style: 'margin-bottom:18px' }, ...TRACKS.map((t, i) => h('div', { class: 'card track' }, trackPreview(t), h('h3', {}, `${i + 1}. ${t.name}`)))),
+    h('p', { class: 'sub' }, 'Escolha a copa. A IA fica mais forte a cada corrida. Pontos: ' + POINTS.join(' · ')),
+    h('div', { class: 'cup-row' }, ...cupCards),
+    preview,
     h('div', { class: 'menu', style: 'min-width:460px' },
       option('Dificuldade inicial', { get: () => s.difficulty, set: (v) => { s.difficulty = v; }, values: DIFF_ORDER, format: (v) => DIFFICULTIES[v].name }),
       option('Voltas', { get: () => s.laps, set: (v) => { s.laps = v; }, values: [1, 2, 3, 4, 5] }),
-      button('🏁  Começar campeonato', () => { app.saveSettings(); app.startChampionship(); }, { cls: 'primary', autofocus: true }),
+      button('🏁  Começar campeonato', () => { app.saveSettings(); app.startChampionship(cfg.cup); }, { cls: 'primary', autofocus: true }),
     ),
   );
-  return { el, onBack: () => app.go('character', { player: app.players - 1 }), title: 'Campeonato' };
+  return { el, onBack: () => app.go('character', { player: app.players - 1 }), focus: '.cup-row .card.sel', title: 'Campeonato' };
 }
 
 // ---------------- OPÇÕES ----------------
@@ -191,6 +222,7 @@ export function settingsScreen(app, { from = 'title', overlay = false } = {}) {
       option('Música', { get: () => s.musicVolume, set: (v) => { s.musicVolume = v; ch(); }, slider: true }),
       option('Efeitos', { get: () => s.sfxVolume, set: (v) => { s.sfxVolume = v; ch(); }, slider: true }),
       option('Qualidade gráfica', { get: () => s.quality, set: (v) => { s.quality = v; ch(); }, values: ['low', 'medium', 'high'], format: (v) => ({ low: 'Baixa', medium: 'Média', high: 'Alta' })[v] }),
+      option('Sombras', { get: () => s.shadows || 'auto', set: (v) => { s.shadows = v; ch(); }, values: ['auto', 'off', 'low', 'high'], format: (v) => ({ auto: 'Automáticas (pela qualidade)', off: 'Simples (mais leve)', low: 'Reais', high: 'Reais suaves' })[v] }),
       option('Tela dividida (2 jogadores)', { get: () => s.splitLayout || 'auto', set: (v) => { s.splitLayout = v; ch(); }, values: ['auto', 'side', 'stack'], format: (v) => ({ auto: 'Automática', side: 'Lado a lado', stack: 'Em cima / embaixo' })[v] }),
       option('Resolução automática', { get: () => s.dynamicResolution, set: (v) => { s.dynamicResolution = v; ch(); }, values: [true, false], format: (v) => (v ? 'Ligada (mais fluido)' : 'Desligada') }),
       option('Distância da câmera', { get: () => s.cameraDistance, set: (v) => { s.cameraDistance = v; ch(); }, min: 0.8, max: 1.4, step: 0.1, slider: true, format: (v) => v.toFixed(1) + 'x' }),
@@ -201,7 +233,7 @@ export function settingsScreen(app, { from = 'title', overlay = false } = {}) {
       button('🎮  Configurar controle', () => app.go('controller', { from: overlay ? 'pauseOptions' : 'settings', overlay }), { cls: 'center' }),
       button('◀  Voltar', () => back(), { cls: 'center' }),
     )),
-    h('div', { class: 'hint' }, 'As opções são salvas automaticamente. A qualidade gráfica vale a partir da próxima corrida. No celular, “Média” é o melhor equilíbrio; use “Baixa” se o jogo ficar lento com 2 jogadores.'),
+    h('div', { class: 'hint' }, 'As opções são salvas automaticamente. Qualidade e sombras valem a partir da próxima corrida. No celular, “Média” é o melhor equilíbrio; use “Baixa” (ou sombras “Simples”) se o jogo ficar lento com 2 jogadores.'),
   );
   const back = () => { app.saveSettings(); if (overlay) app.go('pause'); else app.go(from === 'title' ? 'title' : from); };
   return { el, onBack: back };
@@ -379,7 +411,7 @@ export function resultsScreen(app, { results, mode, champ, trackDef, newRecord, 
   else if (best && best.place === 1 && results.length > 1) title = '🏆 Vitória!';
   const buttons = [];
   if (mode === 'championship') {
-    if (champ.index < TRACKS.length - 1) buttons.push(button('▶  Ver classificação', () => app.go('champStandings'), { cls: 'primary', autofocus: true }));
+    if (champ.index < champ.tracks.length - 1) buttons.push(button('▶  Ver classificação', () => app.go('champStandings'), { cls: 'primary', autofocus: true }));
     else buttons.push(button('🏆  Resultado final', () => app.go('champStandings'), { cls: 'primary', autofocus: true }));
   } else {
     buttons.push(button('↺  Correr de novo', () => app.restartRace(), { cls: 'primary', autofocus: true }));
@@ -398,7 +430,7 @@ export function resultsScreen(app, { results, mode, champ, trackDef, newRecord, 
 export function champStandingsScreen(app) {
   const ch = app.champ;
   const list = Object.values(ch.points).sort((a, b) => b.pts - a.pts);
-  const final = ch.index >= TRACKS.length - 1;
+  const final = ch.index >= ch.tracks.length - 1;
   const multi = !!ch.multi;
   const nm = (r) => (r.isPlayer ? (multi ? `${r.label} (${r.name})` : `Você (${r.name})`) : r.name);
   const short = (r) => (r.isPlayer ? (multi ? r.label : 'Você') : r.name);
@@ -411,12 +443,12 @@ export function champStandingsScreen(app) {
   const podium = final ? h('div', { class: 'podium' },
     ...[1, 0, 2].map((i) => list[i] ? h('div', { style: `height:${[96, 72, 54][i]}px` }, `${i + 1}º`, h('br'), short(list[i])) : null)) : null;
   const el = screen('bg',
-    h('h2', { class: 'title' }, final ? (multi ? `🏆 Campeão: ${champName}!` : (myPos === 1 ? '🏆 Campeão!' : `Campeonato encerrado: ${myPos}º lugar`)) : `Classificação — após corrida ${ch.index + 1}/${TRACKS.length}`),
+    h('h2', { class: 'title' }, final ? (multi ? `🏆 Campeão: ${champName}!` : (myPos === 1 ? '🏆 Campeão!' : `Campeonato encerrado: ${myPos}º lugar`)) : `${ch.name} — após corrida ${ch.index + 1}/${ch.tracks.length}`),
     podium,
     h('div', { class: 'panel' }, h('table', { class: 'res' }, ...rows)),
     h('div', { class: 'menu', style: 'margin-top:18px' },
       final ? button('🏠  Menu principal', () => app.quitToMenu(), { cls: 'primary', autofocus: true })
-        : button(`▶  Próxima: ${TRACKS[ch.index + 1].name}`, () => app.nextChampRace(), { cls: 'primary', autofocus: true }),
+        : button(`▶  Próxima: ${TRACKS[ch.tracks[ch.index + 1]].name}`, () => app.nextChampRace(), { cls: 'primary', autofocus: true }),
       final ? null : button('🏠  Abandonar campeonato', () => app.quitToMenu(), { cls: 'center' }),
     ),
   );

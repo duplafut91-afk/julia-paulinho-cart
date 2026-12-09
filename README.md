@@ -53,8 +53,13 @@ npm run serve:dist # testa a pasta dist/web
 
 ### Desempenho no celular
 - A qualidade gráfica começa em **Média** no celular. Em *Opções* dá para escolher Baixa, Média ou Alta.
+  - **Baixa:** texturas menores, materiais simples, menos partículas e cenário mais ralo.
+  - **Média:** reflexos do céu (PBR), relevo nas texturas e sombras reais com 1 jogador.
+  - **Alta:** pintura com verniz, sombras suaves também na tela dividida e mais detalhes ao longe.
+- **Sombras** (*Opções*): Automáticas (pela qualidade), Simples (mancha sob o kart, mais leve), Reais ou Reais suaves. Na tela dividida, a sombra acompanha o jogador de cada metade.
 - A **Resolução automática** reduz a resolução quando o jogo cai abaixo de ~50 fps e volta a subir quando sobra folga.
-- Na tela dividida, as sombras reais são trocadas por sombras simples, para manter a fluidez com duas câmeras.
+- O cenário é dividido em células: o que está fora da câmera não é desenhado, e árvores e cactos longe trocam para versões simplificadas (LOD). Não há luzes dinâmicas: as luzes são brilhos "pintados".
+- A pista é montada em etapas, com barra de progresso.
 
 ## Controle (GameSir Nova Lite ou qualquer outro)
 
@@ -88,19 +93,35 @@ O GameSir funciona em vários modos (Xbox/PC, Switch, Android, iOS), e em cada m
 
 ## Conteúdo
 
-- **Modos:** Corrida Rápida, Campeonato (3 pistas com pontuação e pódio), Contra a CPU (1 rival), Treino (sozinho, contra o relógio, sempre com turbo).
-- **Pistas:**
+- **Modos:** Corrida Rápida, Campeonato (copas Clássica, Aventura e Extrema, ou o Grande Prêmio com as 8 pistas), Contra a CPU (1 rival), Treino (sozinho, contra o relógio, com turbos).
+- **Pistas** (atalhos secretos não aparecem no mapa; ficam escondidos atrás de arbustos):
   - **Baía Coqueiral** (tropical): ponte sobre a água, atalho de terra e caranguejos.
   - **Neon Avenida** (cidade à noite): dois túneis, atalho pela rua e tráfego.
   - **Cratera Escaldante** (vulcão): pontes sobre lava, atalho por ponte de pedra e gêiseres.
+  - **Floresta Encantada** (nova): árvores gigantes, túnel dentro de um tronco oco, cachoeira e ponte, salto sobre o rio, troncos rolando, cogumelos que lançam o kart e poças de lama.
+  - **Deserto Radical** (nova): cânion com salto sobre o abismo, tempestade de areia (vento lateral e pouca visibilidade), dunas, arbustos secos rolando e caverna secreta.
+  - **Reino Congelado** (nova): lago congelado (gelo escorrega!), ponte de gelo sobre a fenda, salto sobre a fenda, caverna de gelo, bolas de neve rolando e aurora boreal.
+  - **Ilha do Vulcão** (nova): praias, lagoa com ponte, caverna de lava, salto sobre o mar, bombas de lava do vulcão (alvo marcado no chão) e caranguejos.
+  - **Metrópole Neon 2099** (nova): cidade futurista, túneis de néon, portões de laser, carros voadores, monotrilho, poças de chuva e salto entre prédios.
+- **Superfícies:** asfalto, terra, grama, areia, neve, gelo e poças. Cada uma muda aderência, velocidade, partículas e som.
 - **8 pilotos** e **6 karts**, cada um com atributos diferentes de velocidade, aceleração, peso e controle.
-- **Itens:**
-  - Míssil teleguiado.
+- **Itens** (quem está atrás ganha itens de recuperação; quem lidera, itens de defesa; as durações ficam em `BALANCE`, no `config.js`):
+  - Foguete teleguiado.
   - Coco: joga para trás, ou para a frente se você empurrar o analógico para cima (ou apertar F) ao usar.
   - Nitro.
-  - Escudo.
-  - Mina.
-  - Hiper-turbo.
+  - Bolha escudo: bloqueia um ataque.
+  - Mina explosiva.
+  - Hiper impulso: invencível.
+  - **Raio elétrico:** atinge até 3 adversários à frente e deixa todos mais lentos por 2,4 s. Há um intervalo mínimo entre dois raios na corrida.
+  - **Tornado:** fica para trás, ou vai para a frente com o analógico para cima. Gira quem encosta e empurra quem passa perto.
+  - **Super Turbo x3:** três turbos fortes, um por toque.
+  - **Campo de força:** bloqueia tudo por 6 s e empurra quem encosta.
+  - **Congelamento:** disparo teleguiado. O alvo fica com a direção travada por 2,4 s.
+  - **Teletransporte:** avança ~42 m pela pista (nunca para dentro de um vão).
+  - **Multiplicador de velocidade:** velocidade máxima x1,25 por 5 s.
+  - No HUD, os efeitos ativos aparecem com um anel de tempo restante.
+- **Física:** aceleração progressiva, arrasto do ar e freio-motor, direção com resposta gradual, derrapagem real (o kart escorrega para fora conforme a aderência), suspensão com mola, inclinação da carroceria nas curvas, rodas independentes, aterrissagem com amortecimento e colisões com quique.
+- **Som:** cada motor tem marcha lenta e giro com inércia (dá para acelerar parado na largada). Há trocas de marcha, estouros no escapamento, pneu cantando, cascalho, areia, neve, água e raspão no muro, além de sons próprios de cada poder e do ambiente de cada pista. Na tela dividida, o som de cada jogador sai do lado da tela dele.
 - **Técnicas:**
   - Drift com 3 níveis de mini-turbo (faísca azul, laranja e roxa).
   - Largada turbo: acelere no fim do “2” ou durante o “1”. Acelerar cedo demais afoga o motor.
@@ -125,8 +146,8 @@ src/
   storage.js         configurações e recordes (localStorage)
   input/             Gamepad API + teclado, perfis por controle, remapeamento
   audio/             sons, motores e músicas sintetizados (WebAudio)
-  world/             pista (spline), malhas, texturas, cenário, perigos
-  game/              kart (física), IA, itens, partículas, câmera, corrida
+  world/             pista (spline), superfícies, malhas, texturas (com relevo), cenário com LOD, perigos
+  game/              kart (física), IA, itens, partículas, rastro do turbo, câmera, corrida
   ui/                menus navegáveis por controle, HUD (uma vista por jogador), minimapa, tela do QR
   net/               pareamento (MQTT sobre WebSocket) + WebRTC direto entre os celulares
   controller/        página do controle virtual (controller.html)

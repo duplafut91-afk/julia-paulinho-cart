@@ -8,11 +8,12 @@ import * as S from './ui/screens.js';
 import { Hud } from './ui/hud.js';
 import { Race } from './game/race.js';
 import { buildKart } from './game/kartModel.js';
-import { CHARACTERS, BODIES, TRACKS, POINTS } from './config.js';
+import { CHARACTERS, BODIES, TRACKS, POINTS, CUPS } from './config.js';
 import { setMaxAnisotropy } from './world/textures.js';
 import { ControllerHost } from './net/host.js';
 
 const STAGE_H = 720; // altura do "palco" virtual da interface
+const h = (tag, attrs = {}, ...kids) => { const el = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); for (const c of kids) if (c != null) el.append(c); return el; };
 
 class App {
   constructor() {
@@ -34,7 +35,7 @@ class App {
     // renderizador: sem MSAA em celulares (muito caro com telas de alta densidade)
     const aa = !this.mobile && this.settings.quality === 'high';
     const r = new THREE.WebGLRenderer({ antialias: aa, powerPreference: 'high-performance', stencil: false });
-    r.shadowMap.enabled = true;
+    r.shadowMap.enabled = false; // cada corrida liga conforme a opção "Sombras"
     r.shadowMap.type = THREE.PCFShadowMap;
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.05;
@@ -78,7 +79,6 @@ class App {
   applyQuality() {
     const pr = Math.max(0.5, this.maxPixelRatio() * this.renderScale);
     if (Math.abs(this.renderer.getPixelRatio() - pr) > 0.01) this.renderer.setPixelRatio(pr);
-    this.renderer.shadowMap.enabled = this.settings.quality === 'high';
   }
 
   resize() {
@@ -263,22 +263,36 @@ class App {
   startRace(cfg) {
     this.lastRaceCfg = cfg;
     this.endRace();
-    this.uiRoot.replaceChildren(Object.assign(document.createElement('div'), { className: 'screen bg', innerHTML: '<div class="loading">Carregando pista…</div>' }));
+    const bar = h('i');
+    const label = h('small', {}, 'Preparando…');
+    const def = TRACKS[cfg.trackIndex];
+    this.uiRoot.replaceChildren(h('div', { class: 'screen bg' }, h('div', { class: 'loading' }, def.name, h('div', { class: 'load-sub' }, def.subtitle), h('div', { class: 'load-bar' }, bar), label)));
     this.current = null;
     this.nav.setRoot(null);
     this.audio.resume();
-    // deixa o navegador desenhar o "carregando" antes de montar a cena
-    setTimeout(() => {
+    this.state = 'loading';
+    const token = (this._loadToken = (this._loadToken || 0) + 1);
+    // deixa o navegador desenhar o "carregando" antes de montar a cena (carregamento progressivo)
+    setTimeout(async () => {
+      if (token !== this._loadToken) return;
       this.renderScale = 1;
       this.applyQuality();
-      const def = TRACKS[cfg.trackIndex];
       const s = this.settings;
       const players = [{ char: s.lastCharacter, body: s.lastBody, input: this.input.players[0] }];
       if (this.players > 1) players.push({ char: s.p2Character, body: s.p2Body, input: this.input.players[1] });
-      this.race = new Race({
+      const race = new Race({
         renderer: this.renderer, audio: this.audio, settings: s, trackDef: def,
         mode: cfg.mode, difficulty: cfg.difficulty, level: cfg.level || 0, players, rivalChar: cfg.rival,
       });
+      try {
+        await race.build((p, text) => { bar.style.width = Math.round(p * 100) + '%'; if (text) label.textContent = text; });
+      } catch (e) {
+        console.error(e);
+        label.textContent = 'Erro ao montar a pista: ' + e.message;
+        throw e;
+      }
+      if (token !== this._loadToken) { race.dispose(); return; }
+      this.race = race;
       this.race.onFinish = (res) => this.onRaceFinished(res);
       this.resize();
       this.hud.setup(this.race);
@@ -286,7 +300,6 @@ class App {
       this.hideUi();
       this.state = 'race';
       document.body.classList.add('racing');
-      this.renderer.compile(this.race.scene, this.race.camera);
       this.perf = { acc: 0, frames: 0, slowFor: 0, fastFor: 0, warm: 1.5 };
       this._sendControllerState(true);
     }, 30);
@@ -295,6 +308,7 @@ class App {
   restartRace() { if (this.lastRaceCfg) this.startRace(this.lastRaceCfg); }
 
   endRace() {
+    this._loadToken = (this._loadToken || 0) + 1; // cancela um carregamento em andamento
     if (this.race) { this.race.dispose(); this.race = null; }
     this.hud.show(false);
     document.body.classList.remove('racing');
@@ -352,14 +366,17 @@ class App {
     this.go('results', { results, mode: race.mode, champ: this.champ, trackDef: def, newRecord, multi: race.multi });
   }
 
-  startChampionship() {
-    this.champ = { index: 0, points: {}, difficulty: this.settings.difficulty, multi: this.players > 1 };
-    this.startRace({ mode: 'championship', trackIndex: 0, difficulty: this.settings.difficulty, level: 0 });
+  startChampionship(cup = 0) {
+    const C = CUPS[cup] || CUPS[0];
+    this.champ = { index: 0, points: {}, difficulty: this.settings.difficulty, multi: this.players > 1, tracks: C.tracks, name: C.name };
+    this.startRace({ mode: 'championship', trackIndex: C.tracks[0], difficulty: this.settings.difficulty, level: 0 });
   }
   nextChampRace() {
     const c = this.champ;
     c.index++;
-    this.startRace({ mode: 'championship', trackIndex: c.index, difficulty: c.difficulty, level: c.index });
+    // no Grande Prêmio (8 pistas) a IA cresce mais devagar
+    const level = c.tracks.length > 3 ? Math.floor(c.index / 2.5) : c.index;
+    this.startRace({ mode: 'championship', trackIndex: c.tracks[c.index], difficulty: c.difficulty, level });
   }
 
   // ---------- loop principal ----------

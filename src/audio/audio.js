@@ -9,6 +9,11 @@ const THEMES = {
   urban: { bpm: 132, root: 57, scale: [0, 3, 5, 7, 10], prog: [0, 5, 3, 6], lead: 'square', bass: 'sawtooth', swing: 0.05, drums: 'funk' },
   volcano: { bpm: 144, root: 50, scale: [0, 1, 3, 5, 7, 8, 10], prog: [0, 1, 0, 6], lead: 'sawtooth', bass: 'sawtooth', swing: 0, drums: 'rock' },
   results: { bpm: 116, root: 60, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 3, 4, 0], lead: 'triangle', bass: 'sine', swing: 0.08, drums: 'soft' },
+  forest: { bpm: 118, root: 64, scale: [0, 2, 4, 7, 9], prog: [0, 4, 5, 3], lead: 'triangle', bass: 'triangle', swing: 0.14, drums: 'soft' },
+  desert: { bpm: 128, root: 52, scale: [0, 1, 4, 5, 7, 8, 10], prog: [0, 1, 0, 6], lead: 'sawtooth', bass: 'square', swing: 0.06, drums: 'rock' },
+  ice: { bpm: 112, root: 67, scale: [0, 2, 4, 7, 9], prog: [0, 5, 3, 4], lead: 'sine', bass: 'triangle', swing: 0.05, drums: 'soft' },
+  island: { bpm: 132, root: 60, scale: [0, 2, 4, 5, 7, 9, 10], prog: [0, 3, 4, 3], lead: 'square', bass: 'triangle', swing: 0.12, drums: 'reggae' },
+  metro: { bpm: 140, root: 55, scale: [0, 3, 5, 7, 10], prog: [0, 6, 3, 5], lead: 'sawtooth', bass: 'sawtooth', swing: 0.02, drums: 'funk' },
 };
 
 // Graus do acorde (tríade) por grau da escala maior/natural
@@ -112,7 +117,7 @@ export class AudioEngine {
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     let node = g;
     if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); node = p; }
-    o.connect(g); node.connect(bus || this.sfxBus);
+    o.connect(g); node.connect(bus || this._sfxOut || this.sfxBus);
     o.start(t); o.stop(t + dur + 0.05);
   }
 
@@ -128,7 +133,7 @@ export class AudioEngine {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(vol, t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(f); f.connect(g); g.connect(bus || this.sfxBus);
+    s.connect(f); f.connect(g); g.connect(bus || this._sfxOut || this.sfxBus);
     s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
   }
 
@@ -163,6 +168,18 @@ export class AudioEngine {
   sfx(name, opt = {}) {
     if (!this.ctx || !this.enabled) return;
     const v = opt.volume ?? 1;
+    // posição no estéreo (sons do mundo e o lado da tela de cada jogador)
+    this._sfxOut = null;
+    if (opt.pan && this.ctx.createStereoPanner) {
+      const p = this.ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, opt.pan)); p.connect(this.sfxBus);
+      this._sfxOut = p;
+      setTimeout(() => { try { p.disconnect(); } catch { /* */ } }, 4000);
+    }
+    this._sfx(name, opt, v);
+    this._sfxOut = null;
+  }
+
+  _sfx(name, opt, v) {
     switch (name) {
       case 'menuMove': this._tone({ f: 660, dur: 0.05, type: 'square', vol: 0.06 * v }); break;
       case 'menuSelect': this._tone({ f: 523, dur: 0.07, type: 'square', vol: 0.08 * v }); this._tone({ f: 784, dur: 0.12, type: 'square', vol: 0.08 * v, at: 0.06 }); break;
@@ -207,7 +224,7 @@ export class AudioEngine {
         }
         let at = 0;
         for (const [n, d] of H.notes) {
-          for (const c of H.chord) this._tone({ f: NOTE(n + c), f2: H.glide ? NOTE(n + c) * H.glide : null, dur: d, type: H.type, vol: H.vol * v, attack: 0.01, at, pan: opt.pan || 0 });
+          for (const c of H.chord) this._tone({ f: NOTE(n + c), f2: H.glide ? NOTE(n + c) * H.glide : null, dur: d, type: H.type, vol: H.vol * v, attack: 0.01, at });
           at += d + 0.02;
         }
         break;
@@ -230,8 +247,92 @@ export class AudioEngine {
       case 'wrongWay': this._tone({ f: 300, dur: 0.15, type: 'square', vol: 0.08 }); this._tone({ f: 250, dur: 0.2, type: 'square', vol: 0.08, at: 0.17 }); break;
       case 'respawn': this._tone({ f: 400, f2: 900, dur: 0.4, type: 'sine', vol: 0.12 }); break;
       case 'stall': this._tone({ f: 90, f2: 40, dur: 0.5, type: 'sawtooth', vol: 0.15 }); break;
+      // ---- saltos e quedas
+      case 'jump': this._noise({ dur: 0.45, vol: 0.14 * v, filter: 'bandpass', freq: 500, freq2: 1800, q: 1 }); this._tone({ f: 220, f2: 440, dur: 0.25, type: 'triangle', vol: 0.05 * v }); break;
+      case 'fallVoid': this._tone({ f: 700, f2: 90, dur: 1.1, type: 'triangle', vol: 0.12 * v }); this._noise({ dur: 1.1, vol: 0.12 * v, filter: 'bandpass', freq: 900, freq2: 200, q: 1 }); break;
+      // ---- poderes novos
+      case 'superTurbo':
+        this._noise({ dur: 0.9, vol: 0.34 * v, filter: 'bandpass', freq: 250, freq2: 4000, q: 1.2 });
+        this._tone({ f: 110, f2: 880, dur: 0.55, type: 'sawtooth', vol: 0.08 * v });
+        this._tone({ f: 55, f2: 220, dur: 0.6, type: 'square', vol: 0.06 * v });
+        break;
+      case 'speedMult': [0, 4, 7, 12, 16].forEach((n, i) => this._tone({ f: NOTE(64 + n), dur: 0.12, type: 'square', vol: 0.07 * v, at: i * 0.05 })); this._noise({ dur: 0.5, vol: 0.1 * v, filter: 'highpass', freq: 3000 }); break;
+      case 'forcefield': this._tone({ f: 120, f2: 480, dur: 0.6, type: 'sawtooth', vol: 0.07 * v }); this._tone({ f: 240, f2: 960, dur: 0.6, type: 'sine', vol: 0.12 * v, at: 0.05 }); this._noise({ dur: 0.6, vol: 0.08 * v, filter: 'bandpass', freq: 2500, q: 6 }); break;
+      case 'forceBlock': this._tone({ f: 1800, f2: 600, dur: 0.2, type: 'square', vol: 0.08 * v }); this._noise({ dur: 0.2, vol: 0.15 * v, filter: 'bandpass', freq: 3000, q: 3 }); break;
+      case 'lightning':
+        this._noise({ dur: 0.12, vol: 0.5 * v, filter: 'highpass', freq: 2500 });
+        this._noise({ dur: 1.6, vol: 0.45 * v, filter: 'lowpass', freq: 900, freq2: 60, at: 0.06, attack: 0.02 });
+        this._tone({ f: 70, f2: 30, dur: 1.3, type: 'sawtooth', vol: 0.18 * v, at: 0.05 });
+        break;
+      case 'zap': for (let i = 0; i < 5; i++) this._tone({ f: 1800 + Math.random() * 1500, f2: 300, dur: 0.06, type: 'square', vol: 0.06 * v, at: i * 0.05 }); this._noise({ dur: 0.35, vol: 0.18 * v, filter: 'highpass', freq: 3500 }); break;
+      case 'freezeShot': this._tone({ f: 2400, f2: 800, dur: 0.4, type: 'sine', vol: 0.1 * v }); this._noise({ dur: 0.4, vol: 0.12 * v, filter: 'highpass', freq: 5000 }); break;
+      case 'freeze': [0, 3, 7, 10].forEach((n, i) => this._tone({ f: NOTE(88 + n), dur: 0.25, type: 'sine', vol: 0.06 * v, at: i * 0.03 })); this._noise({ dur: 0.4, vol: 0.2 * v, filter: 'highpass', freq: 4000 }); break;
+      case 'iceBreak': for (let i = 0; i < 6; i++) this._tone({ f: 2000 + Math.random() * 3000, dur: 0.05, type: 'triangle', vol: 0.05 * v, at: i * 0.025 }); this._noise({ dur: 0.25, vol: 0.18 * v, filter: 'highpass', freq: 3000 }); break;
+      case 'tornado': this._noise({ dur: 2.2, vol: 0.3 * v, filter: 'bandpass', freq: 250, freq2: 900, q: 1.5, attack: 0.3 }); this._noise({ dur: 2.0, vol: 0.12 * v, filter: 'bandpass', freq: 1600, freq2: 600, q: 4, attack: 0.3 }); break;
+      case 'teleport': this._tone({ f: 200, f2: 2400, dur: 0.35, type: 'sine', vol: 0.12 * v }); this._tone({ f: 2400, f2: 400, dur: 0.35, type: 'triangle', vol: 0.08 * v, at: 0.3 }); this._noise({ dur: 0.6, vol: 0.08 * v, filter: 'bandpass', freq: 3000, q: 8 }); break;
+      // ---- perigos
+      case 'mushroom': this._tone({ f: 180, f2: 720, dur: 0.3, type: 'sine', vol: 0.22 * v }); this._tone({ f: 360, f2: 1100, dur: 0.25, type: 'triangle', vol: 0.06 * v, at: 0.04 }); break;
+      case 'avalanche': this._noise({ dur: 2.0, vol: 0.25 * v, filter: 'lowpass', freq: 400, freq2: 150, attack: 0.4 }); break;
+      case 'logRoll': this._noise({ dur: 1.6, vol: 0.2 * v, filter: 'lowpass', freq: 300, attack: 0.2 }); for (let i = 0; i < 6; i++) this._tone({ f: 90 + Math.random() * 40, dur: 0.08, type: 'triangle', vol: 0.12 * v, at: i * 0.22 }); break;
+      case 'tumble': this._noise({ dur: 0.8, vol: 0.08 * v, filter: 'bandpass', freq: 2500, q: 2, attack: 0.1 }); break;
+      case 'lavaLaunch': this._noise({ dur: 0.7, vol: 0.3 * v, filter: 'lowpass', freq: 600, freq2: 120 }); this._tone({ f: 60, f2: 35, dur: 0.6, type: 'sine', vol: 0.25 * v }); break;
+      case 'laser': this._tone({ f: 1200, f2: 2600, dur: 0.18, type: 'sawtooth', vol: 0.05 * v }); this._tone({ f: 880, dur: 0.3, type: 'square', vol: 0.03 * v, at: 0.15 }); break;
       default: break;
     }
+  }
+
+  // ---------- ambiente (vento, mar, floresta, cidade) ----------
+  createAmbience(theme) {
+    if (!this.ctx) return null;
+    const c = this.ctx;
+    const src = c.createBufferSource(); src.buffer = this.noiseBuf; src.loop = true; src.start(0, Math.random());
+    const f = c.createBiquadFilter();
+    const g = c.createGain(); g.gain.value = 0;
+    const lfo = c.createOscillator(); const lfoG = c.createGain();
+    lfo.connect(lfoG); lfoG.connect(g.gain);
+    const cfg = {
+      tropical: { type: 'lowpass', freq: 500, vol: 0.05, lfo: 0.12, lfoAmt: 0.035 },
+      island: { type: 'lowpass', freq: 520, vol: 0.05, lfo: 0.1, lfoAmt: 0.035 },
+      desert: { type: 'bandpass', freq: 700, vol: 0.03, lfo: 0.2, lfoAmt: 0.015 },
+      ice: { type: 'bandpass', freq: 1100, vol: 0.035, lfo: 0.15, lfoAmt: 0.02 },
+      forest: { type: 'lowpass', freq: 900, vol: 0.02, lfo: 0.08, lfoAmt: 0.008 },
+      volcano: { type: 'lowpass', freq: 140, vol: 0.07, lfo: 0.3, lfoAmt: 0.03 },
+      urban: { type: 'lowpass', freq: 220, vol: 0.04, lfo: 0.05, lfoAmt: 0.01 },
+      metro: { type: 'lowpass', freq: 260, vol: 0.04, lfo: 0.07, lfoAmt: 0.01 },
+    }[theme] || { type: 'lowpass', freq: 400, vol: 0.03, lfo: 0.1, lfoAmt: 0.01 };
+    f.type = cfg.type; f.frequency.value = cfg.freq; f.Q.value = 0.6;
+    lfo.frequency.value = cfg.lfo; lfoG.gain.value = 0;
+    src.connect(f); f.connect(g); g.connect(this.sfxBus);
+    lfo.start();
+    const amb = { theme, src, f, g, lfo, lfoG, cfg, stopped: false, chirpT: 2 };
+    return amb;
+  }
+
+  updateAmbience(amb, volume = 1, st = {}) {
+    if (!amb || amb.stopped || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    const storm = st.storm || 0;
+    const base = amb.cfg.vol * volume;
+    amb.g.gain.setTargetAtTime(base + storm * 0.14 * volume, t, 0.3);
+    amb.lfoG.gain.setTargetAtTime(amb.cfg.lfoAmt * volume, t, 0.3);
+    if (storm > 0) amb.f.frequency.setTargetAtTime(amb.cfg.freq + storm * 900, t, 0.3);
+    // passarinhos na floresta / gaivotas na ilha / gotas de gelo
+    amb.chirpT -= 1 / 60;
+    if (volume > 0 && amb.chirpT <= 0) {
+      amb.chirpT = 1.5 + Math.random() * 3.5;
+      if (amb.theme === 'forest') { const f0 = 2200 + Math.random() * 1500; for (let i = 0; i < 3; i++) this._tone({ f: f0, f2: f0 * 1.3, dur: 0.07, type: 'sine', vol: 0.025 * volume, at: i * 0.1, bus: this.sfxBus }); }
+      else if (amb.theme === 'island' || amb.theme === 'tropical') { if (Math.random() < 0.5) this._tone({ f: 1500, f2: 1100, dur: 0.25, type: 'triangle', vol: 0.02 * volume, bus: this.sfxBus }); }
+      else if (amb.theme === 'ice') { this._tone({ f: 3000 + Math.random() * 2000, dur: 0.3, type: 'sine', vol: 0.012 * volume, bus: this.sfxBus }); }
+    }
+  }
+
+  stopAmbience(amb) {
+    if (!amb || amb.stopped) return;
+    amb.stopped = true;
+    try {
+      amb.g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.2);
+      setTimeout(() => { try { amb.src.stop(); amb.lfo.stop(); amb.g.disconnect(); } catch { /* */ } }, 800);
+    } catch { /* */ }
   }
 
   // ---------- motor ----------
@@ -240,7 +341,8 @@ export class AudioEngine {
   createEngine(isPlayer = false) {
     if (!this.ctx) return null;
     const c = this.ctx;
-    const loopNoise = () => { const n = c.createBufferSource(); n.buffer = this.noiseBuf; n.loop = true; n.start(0, Math.random() * 1.5); return n; };
+    const srcs = [];
+    const loopNoise = () => { const n = c.createBufferSource(); n.buffer = this.noiseBuf; n.loop = true; n.start(0, Math.random() * 1.5); srcs.push(n); return n; };
     const o1 = c.createOscillator();
     const o2 = c.createOscillator();
     const lfo = c.createOscillator();
@@ -260,6 +362,14 @@ export class AudioEngine {
     const sqG = c.createGain(); sqG.gain.value = 0;
     const dirtF = c.createBiquadFilter(); dirtF.type = 'lowpass'; dirtF.frequency.value = 260;
     const dirtG = c.createGain(); dirtG.gain.value = 0;
+    // sub-oscilador (corpo grave do motor) e ruídos de superfície/raspão
+    const o3 = c.createOscillator(); o3.type = 'sine';
+    const o3G = c.createGain(); o3G.gain.value = 0;
+    o3.connect(o3G);
+    const surfF = c.createBiquadFilter(); surfF.type = 'bandpass'; surfF.Q.value = 0.8; surfF.frequency.value = 900;
+    const surfG = c.createGain(); surfG.gain.value = 0;
+    const scrF = c.createBiquadFilter(); scrF.type = 'bandpass'; scrF.Q.value = 4; scrF.frequency.value = 3400;
+    const scrG = c.createGain(); scrG.gain.value = 0;
     // o chiado do pneu "tremula" um pouco
     const sqLfo = c.createOscillator(); sqLfo.frequency.value = 13;
     const sqLfoG = c.createGain(); sqLfoG.gain.value = 160;
@@ -267,15 +377,17 @@ export class AudioEngine {
     loopNoise().connect(hissF); hissF.connect(hissG);
     loopNoise().connect(sqF); sqF.connect(sqG);
     loopNoise().connect(dirtF); dirtF.connect(dirtG);
+    loopNoise().connect(surfF); surfF.connect(surfG);
+    loopNoise().connect(scrF); scrF.connect(scrG);
     const mix = c.createGain();
-    for (const n of [g, whineG, hissG, sqG, dirtG]) n.connect(mix);
+    for (const n of [g, whineG, hissG, sqG, dirtG, o3G, surfG, scrG]) n.connect(mix);
     let out = mix;
     let pan = null;
     if (c.createStereoPanner) { pan = c.createStereoPanner(); mix.connect(pan); out = pan; }
     out.connect(this.sfxBus);
-    for (const o of [o1, o2, lfo, whine, sqLfo]) o.start();
-    const eng = { o1, o2, lfo, lfoG, f, g, whine, whineG, hissF, hissG, sqF, sqG, dirtG, mix, pan, isPlayer, stopped: false,
-      profile: null, gear: 0, rpm: 0, lastThrottle: 0, popT: 0, shiftT: 0 };
+    for (const o of [o1, o2, o3, lfo, whine, sqLfo]) o.start();
+    const eng = { srcs, sqLfo, o1, o2, o3, o3G, lfo, lfoG, f, g, whine, whineG, hissF, hissG, sqF, sqG, dirtG, surfF, surfG, scrF, scrG, mix, pan, isPlayer, stopped: false,
+      profile: null, gear: 0, rpm: 0.12, lastThrottle: 0, popT: 0, shiftT: 0, surfKind: null };
     this._setProfile(eng, 'faisca');
     this.engines.push(eng);
     return eng;
@@ -290,7 +402,9 @@ export class AudioEngine {
     eng.lfoG.gain.value = P.lope;
   }
 
-  // st: { profile, drift (0..1), tier (0..3), offroad, air, character }
+  // st: { profile, drift, tier, surface, loose, ice, water, slip, wheelslip, scrape, air, boostKind, brake, neutral }
+  // O giro (rpm) tem inércia: sobe rápido ao acelerar, cai devagar ao soltar; em ponto morto (largada),
+  // patinando no gelo ou no ar, o motor "solta" e o giro sobe mesmo sem o kart andar.
   updateEngine(eng, speedNorm, throttle, boost, volume = 1, pan = 0, st = {}) {
     if (!eng || !this.ctx || eng.stopped) return;
     const t = this.ctx.currentTime;
@@ -301,42 +415,65 @@ export class AudioEngine {
     const pos = Math.min(P.gears - 0.001, (sp / 1.08) * P.gears);
     const gear = Math.floor(pos);
     const inGear = pos - gear;
-    let rpm = gear === 0 ? 0.12 + inGear * 0.88 : 0.38 + inGear * 0.62;
-    if (st.air) rpm = Math.min(1, rpm + 0.25 * throttle); // no ar o motor "solta"
-    if (gear > eng.gear && volume > 0.05) {
+    let target = gear === 0 ? 0.12 + inGear * 0.88 : 0.38 + inGear * 0.62;
+    if (st.neutral) target = 0.12 + throttle * 0.85;
+    if (st.wheelslip) target = Math.max(target, 0.3 + st.wheelslip * 0.8);
+    if (st.air) target = Math.min(1, target + 0.25 * throttle);
+    if (gear > eng.gear && volume > 0.05 && !st.neutral) {
       eng.shiftT = 0.09;
       if (P.pops && Math.random() < P.pops) this._pop(eng, volume, 1 + Math.floor(Math.random() * 2));
     }
     eng.gear = gear;
-    if (eng.shiftT > 0) { eng.shiftT -= 1 / 60; rpm *= 0.82; }
-    // estouros no escape ao tirar o pé em alta rotação
+    if (eng.shiftT > 0) { eng.shiftT -= 1 / 60; target *= 0.82; }
+    // estouros no escape ao tirar o pé em alta rotação (e "pipocos" na desaceleração)
     eng.popT -= 1 / 60;
-    if (eng.lastThrottle > 0.6 && throttle < 0.2 && rpm > 0.55 && P.pops && eng.popT <= 0 && volume > 0.05) {
+    if (eng.lastThrottle > 0.6 && throttle < 0.2 && eng.rpm > 0.55 && P.pops && eng.popT <= 0 && volume > 0.05) {
       this._pop(eng, volume, 2 + Math.floor(Math.random() * 3)); eng.popT = 0.8;
-    }
+    } else if (throttle < 0.1 && eng.rpm > 0.45 && P.pops && Math.random() < 0.012 * P.pops && volume > 0.05) this._pop(eng, volume * 0.6, 1);
     eng.lastThrottle = throttle;
-    eng.rpm += (rpm - eng.rpm) * 0.35;
+    const rise = target > eng.rpm;
+    eng.rpm += (target - eng.rpm) * (rise ? 0.12 + throttle * 0.22 : 0.07);
     const r = eng.rpm;
+    const onThrottle = throttle > 0.1;
     const base = P.base * (1 + gear * P.gearRise) + r * P.range + throttle * P.range * 0.12 + (boost ? P.range * 0.25 : 0);
     eng.o1.frequency.setTargetAtTime(base, t, 0.03);
     eng.o2.frequency.setTargetAtTime(base * P.ratio, t, 0.03);
-    eng.lfo.frequency.setTargetAtTime(P.lopeRate + r * P.lopeRate * 1.5, t, 0.08);
-    eng.f.frequency.setTargetAtTime(P.cut + r * P.cutRange + throttle * 350 + (boost ? 900 : 0), t, 0.04);
-    const load = 0.45 + 0.55 * Math.max(throttle, Math.min(1, sp));
+    eng.o3.frequency.setTargetAtTime(base * 0.5, t, 0.03);
+    // marcha lenta: o motor "bate" mais forte (lope) quando o giro está baixo
+    const idle = Math.max(0, 1 - r * 3.2);
+    eng.lfoG.gain.setTargetAtTime(P.lope * (1 + idle * 1.6), t, 0.1);
+    eng.lfo.frequency.setTargetAtTime(P.lopeRate * (0.7 + idle * 0.2) + r * P.lopeRate * 1.5, t, 0.08);
+    // ao soltar o acelerador o som fica mais abafado (freio-motor)
+    eng.f.frequency.setTargetAtTime(P.cut * (onThrottle ? 1 : 0.75) + r * P.cutRange * (onThrottle ? 1 : 0.6) + throttle * 350 + (boost ? 900 : 0), t, 0.05);
+    const load = onThrottle ? 0.5 + 0.5 * Math.max(throttle, Math.min(1, sp)) : 0.32 + 0.25 * Math.min(1, sp);
     const vol = (eng.isPlayer ? 0.07 : 0.05) * load * volume * P.vol;
     eng.g.gain.setTargetAtTime(vol, t, 0.06);
+    eng.o3G.gain.setTargetAtTime(vol * (0.35 + idle * 0.4), t, 0.08);
     // turbo / motor elétrico
+    const superB = boost && st.boostKind === 'super';
     eng.whine.frequency.setTargetAtTime(P.whineF * (0.5 + r) * (boost ? 1.35 : 1), t, 0.05);
     eng.whineG.gain.setTargetAtTime(P.whine * vol * (0.3 + throttle * 0.7) * (boost ? 1.6 : 1), t, 0.06);
-    // jato / ronco do escape (forte no turbo)
-    eng.hissF.frequency.setTargetAtTime(P.hissF * (0.7 + r * 0.6) * (boost ? 1.6 : 1), t, 0.06);
-    eng.hissG.gain.setTargetAtTime(vol * (P.hiss * (0.3 + throttle) + (boost ? 1.8 : 0)), t, boost ? 0.03 : 0.12);
-    // pneu cantando: no drift (mais agudo a cada nível de faísca)
-    const drift = st.air ? 0 : (st.drift || 0);
-    eng.sqF.frequency.setTargetAtTime(1900 + (st.tier || 0) * 350 + sp * 400, t, 0.08);
-    eng.sqG.gain.setTargetAtTime(drift * 0.05 * volume * (eng.isPlayer ? 1 : 0.6), t, drift ? 0.04 : 0.09);
-    // terra/grama: ronco grave
-    eng.dirtG.gain.setTargetAtTime(st.offroad && !st.air ? Math.min(1, sp * 1.5) * 0.16 * volume : 0, t, 0.08);
+    // jato / ronco do escape (forte no turbo, ainda mais no super turbo)
+    eng.hissF.frequency.setTargetAtTime(P.hissF * (0.7 + r * 0.6) * (boost ? (superB ? 1.1 : 1.6) : 1), t, 0.06);
+    eng.hissG.gain.setTargetAtTime(vol * (P.hiss * (0.3 + throttle) + (boost ? (superB ? 2.8 : 1.8) : 0)), t, boost ? 0.03 : 0.12);
+    // pneu cantando: drift, curva forte, freada brusca; no gelo, um chiado mais agudo
+    const drift = st.air ? 0 : Math.max(st.drift || 0, (st.slip || 0) * 0.8, st.brake > 0.5 && sp > 0.4 && !st.loose ? 0.35 : 0);
+    const squeal = st.loose ? drift * 0.25 : drift;
+    eng.sqF.frequency.setTargetAtTime((st.ice ? 3200 : 1900) + (st.tier || 0) * 350 + sp * 400, t, 0.08);
+    eng.sqG.gain.setTargetAtTime(squeal * 0.05 * volume * (eng.isPlayer ? 1 : 0.6), t, squeal ? 0.04 : 0.09);
+    // ronco grave fora do asfalto
+    eng.dirtG.gain.setTargetAtTime(st.loose && !st.air ? Math.min(1, sp * 1.5) * 0.12 * volume : 0, t, 0.08);
+    // textura da superfície: cascalho, grama, areia, neve, água
+    const kind = st.air ? null : st.surface;
+    if (kind !== eng.surfKind) {
+      eng.surfKind = kind;
+      const cfg = { dirt: ['bandpass', 1100, 0.7], rock: ['bandpass', 800, 0.9], pavement: ['lowpass', 500, 0.7], grass: ['lowpass', 650, 0.6], sand: ['highpass', 2400, 0.5], snow: ['bandpass', 650, 1.4], puddle: ['bandpass', 1500, 0.4] }[kind];
+      if (cfg) { eng.surfF.type = cfg[0]; eng.surfF.frequency.setValueAtTime(cfg[1], t); eng.surfF.Q.value = cfg[2]; }
+    }
+    const surfAmt = { dirt: 0.1, rock: 0.11, pavement: 0.05, grass: 0.07, sand: 0.08, snow: 0.09, puddle: 0.16 }[kind] || 0;
+    eng.surfG.gain.setTargetAtTime(surfAmt * Math.min(1, sp * 1.6) * volume * (eng.isPlayer ? 1 : 0.6), t, 0.06);
+    // raspando no muro (metal)
+    eng.scrG.gain.setTargetAtTime(st.scrape ? 0.06 * volume * Math.min(1, sp * 2) : 0, t, st.scrape ? 0.02 : 0.08);
     if (eng.pan) eng.pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, pan)), t, 0.1);
   }
 
@@ -363,7 +500,7 @@ export class AudioEngine {
       try {
         const t = this.ctx.currentTime;
         e.mix.gain.setTargetAtTime(0, t, 0.05);
-        setTimeout(() => { try { e.mix.disconnect(); for (const o of [e.o1, e.o2, e.lfo, e.whine]) o.stop(); } catch { /* */ } }, 400);
+        setTimeout(() => { try { e.mix.disconnect(); for (const o of [e.o1, e.o2, e.o3, e.lfo, e.whine, e.sqLfo, ...e.srcs]) o.stop(); } catch { /* */ } }, 400);
       } catch { /* */ }
     }
     this.engines = [];

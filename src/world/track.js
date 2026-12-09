@@ -53,7 +53,11 @@ export class Track {
 
     this.bridges = (def.bridges || []).map((b) => ({ ...b }));
     this.tunnels = (def.tunnels || []).map((b) => ({ ...b }));
-    this.ramps = (def.ramps || []).map((r) => ({ ...r, s0: r.t * total }));
+    this.ramps = (def.ramps || []).map((r) => ({ ...r, s0: r.t * total, g0: r.t * total + r.len, g1: r.t * total + r.len + (r.gap || 0) }));
+    this.gaps = this.ramps.filter((r) => r.gap > 0);
+    // zonas de superfície sobre a pista (gelo, poças, areia…); lat em unidades de meia-largura
+    this.zones = (def.zones || []).map((z) => ({ lat0: -1, lat1: 1, ...z }));
+    this.offSurface = def.ground || 'grass';
     this.boostPads = (def.boostPads || []).map((b) => {
       const f = this.frameAt(b.t);
       return { ...b, x: f.x + f.rx * b.lat * this.halfW, z: f.z + f.rz * b.lat * this.halfW, tx: f.tx, tz: f.tz };
@@ -193,17 +197,34 @@ export class Track {
     const onMain = q.dist <= this.halfW;
     const onSc = out.sc && out.scDist <= out.sc.halfW;
     const inScCorridor = out.sc && out.scDist <= out.sc.corridor;
-    out.surface = onMain ? 'road' : onSc ? out.sc.surface : 'offroad';
+    let surface = onMain ? 'road' : onSc ? out.sc.surface : this.offSurface;
+    if (!onSc || onMain) {
+      const latN = q.lateral / this.halfW;
+      for (const z of this.zones) {
+        if (this.inRange(out.t, z.t0, z.t1) && latN >= z.lat0 && latN <= z.lat1) { surface = z.surface; break; }
+      }
+    }
+    out.surface = surface;
+    out.onMain = onMain;
     out.onRoad = onMain || (onSc && out.sc.surface === 'road');
 
     // altura do chão
     let ground = 0;
     out.hazard = null;
+    out.onRamp = false; out.inGap = false;
     if (onMain) {
       for (const r of this.ramps) {
         let ds = s - r.s0;
         if (ds < -this.length / 2) ds += this.length;
-        if (ds >= 0 && ds <= r.len) { ground = (ds / r.len) * r.height; out.onRamp = true; break; }
+        if (ds >= 0 && ds <= r.len) { ground = (ds / r.len) * r.height; out.onRamp = r; break; }
+      }
+    }
+    // vão depois de uma rampa de salto: não há chão em toda a largura
+    if (q.dist < this.wallDist + 1 && !inScCorridor) {
+      for (const r of this.gaps) {
+        let ds = s - r.g0;
+        if (ds < -this.length / 2) ds += this.length;
+        if (ds > 0 && ds < r.g1 - r.g0) { ground = -40; out.hazard = r.hazard || 'void'; out.inGap = true; break; }
       }
     }
     // atalho em ponte (ex.: ponte de pedra sobre lava): sair dela = cair
@@ -252,6 +273,27 @@ export class Track {
   }
   isBridge(t) { return this.bridges.some((b) => this.inRange(t, b.t0, b.t1)); }
   isTunnel(t) { return this.tunnels.some((b) => this.inRange(t, b.t0, b.t1)); }
+  // trecho sem chão (vão do salto), com margem em metros
+  isGap(t, margin = 0) {
+    const s = t * this.length;
+    return this.gaps.some((r) => { let ds = s - r.g0; if (ds < -this.length / 2) ds += this.length; return ds > -margin && ds < r.g1 - r.g0 + margin; });
+  }
+  // rampa de salto logo à frente (para a IA e o "impulso" de rampa)
+  gapRampAhead(t, dist) {
+    const s = t * this.length;
+    for (const r of this.gaps) { let ds = r.s0 - s; if (ds < -this.length / 2) ds += this.length; if (ds > -r.len && ds < dist) return r; }
+    return null;
+  }
+  // t seguro para reaparecer (nunca dentro/perto de um vão)
+  safeRespawnT(t) {
+    const s = t * this.length;
+    for (const r of this.gaps) {
+      let ds = s - r.s0; if (ds < -this.length / 2) ds += this.length;
+      if (ds > -12 && ds < r.len + r.gap + 3) return (((r.s0 - 26) / this.length) % 1 + 1) % 1;
+    }
+    return t;
+  }
+  zoneAt(t, surface) { return this.zones.find((z) => z.surface === surface && this.inRange(t, z.t0, z.t1)); }
 
   // distância (aprox.) até a malha viária mais próxima (para posicionar cenário)
   distanceToRoads(x, z) {
