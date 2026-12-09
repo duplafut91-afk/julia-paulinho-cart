@@ -445,6 +445,7 @@ const THEMES = {
     const huts = scatter(track, rng, 9, track.wallDist + 10, bandW - 10, track.wallDist - track.halfW + 8);
     chunked(group, lod, hutGeometry(), null, material, huts.map((h) => ({ ...h, s: 1 })));
     contactShadows(group, huts, 9);
+    grassTufts(c, 1100);
     [0xe63946, 0xffb703, 0x4cc9f0, 0x9b5de5].forEach((col) => {
       const um = scatter(track, rng, 6, track.wallDist + 4, bandW - 8, track.wallDist - track.halfW + 3);
       chunked(group, lod, umbrellaGeometry(col), null, material, um.map((u) => ({ ...u, s: 1 })));
@@ -578,6 +579,7 @@ const THEMES = {
     si.renderOrder = 4;
     group.add(si);
     secretBushes(c);
+    grassTufts(c, 1600, 0xd8f0c0);
     void def;
   },
 
@@ -690,6 +692,7 @@ const THEMES = {
     const islandGeo = merge([place(colored(new THREE.ConeGeometry(30, 24, 9), 0x3f8f3a), 0, 8, 0), place(colored(new THREE.CylinderGeometry(34, 38, 3, 10), 0xecd59a), 0, -0.5, 0)], 0);
     group.add(instanced(islandGeo, material, ring(track, rng, 8, 280, 520), { cast: false }));
     boats(c, 9);
+    grassTufts(c, 1100);
     lighthouse(c);
     secretBushes(c, 0x2e8b3a);
     void anim;
@@ -914,6 +917,19 @@ function volcano(c, vx, vz, sc, bombs) {
   }
   anim.volcanoTop = new THREE.Vector3(vx, 112 * sc - 2, vz);
   anim.volcanoBombs = bombs;
+}
+
+// vegetação rasteira: tufos de capim (dois planos cruzados, recorte por alpha) perto da pista
+function grassTufts(c, count, tint = 0xffffff) {
+  const { group, lod, rng, track, density, quality } = c;
+  if (quality === 'low') return;
+  const n = Math.floor(count * density);
+  const list = scatter(track, rng, n, track.halfW + 2.2, track.wallDist + 30, 1.2).map((p) => ({ ...p, s: 0.8 + rng() * 0.9 }));
+  const g1 = new THREE.PlaneGeometry(1.6, 1.1).translate(0, 0.55, 0);
+  const g2 = g1.clone().rotateY(Math.PI / 2);
+  const geo = mergeGeometries([g1, g2], false);
+  const mat = new THREE.MeshStandardMaterial({ map: T.grassBladeTexture(), alphaTest: 0.45, side: THREE.DoubleSide, color: tint, roughness: 0.9 });
+  chunked(group, lod, geo, null, mat, list, { cast: false, near: 70 });
 }
 
 // arbustos (atravessáveis) escondendo a entrada dos atalhos secretos

@@ -100,7 +100,8 @@ function heightToNormal(src, strength = 2) {
 // Gera o par (cor, normal) a partir de uma função que desenha a altura e outra que pinta a cor
 function pair(key, w, h, drawHeight, paint, strength = 2) {
   const ck = key + '#c', nk = key + '#n';
-  if (cache.has(ck)) return { map: cache.get(ck), normal: cache.get(nk) };
+  const rk = key + '#r';
+  if (cache.has(ck)) return { map: cache.get(ck), normal: cache.get(nk), rough: cache.get(rk) };
   const hc = makeCanvas(w, h);
   const hg = hc.getContext('2d', { willReadFrequently: true });
   drawHeight(hg, w, h);
@@ -110,7 +111,28 @@ function pair(key, w, h, drawHeight, paint, strength = 2) {
   normal.wrapS = normal.wrapT = THREE.RepeatWrapping;
   normal.anisotropy = maxAniso;
   cache.set(nk, normal);
-  return { map, normal };
+  // rugosidade: partes altas (desgastadas) mais lisas; frestas e rachaduras mais ásperas.
+  // (canal verde = rugosidade no three.js)
+  const rc = makeCanvas(w, h);
+  const rg = rc.getContext('2d');
+  const hd = hg.getImageData(0, 0, w, h).data;
+  const img = rg.createImageData(w, h);
+  for (let i = 0; i < w * h; i++) {
+    const v = Math.max(70, Math.min(255, 255 - (hd[i * 4] - 128) * 1.6 - 25));
+    img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255;
+  }
+  rg.putImageData(img, 0, 0);
+  if (key.startsWith('road')) {
+    // trilhas de pneu mais polidas
+    rg.globalAlpha = 0.35; rg.fillStyle = '#000';
+    rg.fillRect(w * 0.25, 0, w * 0.12, h); rg.fillRect(w * 0.63, 0, w * 0.12, h);
+    rg.globalAlpha = 1;
+  }
+  const rough = new THREE.CanvasTexture(rc);
+  rough.wrapS = rough.wrapT = THREE.RepeatWrapping;
+  rough.anisotropy = maxAniso;
+  cache.set(rk, rough);
+  return { map, normal, rough };
 }
 
 // pinta a cor usando a altura como luminosidade (base + variação)
@@ -175,6 +197,7 @@ function roadPair(theme) {
 }
 export function roadTexture(theme) { return roadPair(theme).map; }
 export function roadNormal(theme) { return roadPair(theme).normal; }
+export function roadRough(theme) { return roadPair(theme).rough; }
 
 const CURB = {
   volcano: ['#ff6a00', '#222'], urban: ['#ff2a6d', '#ffffff'], metro: ['#3ee0ff', '#ff2a6d'], forest: ['#2e9e3a', '#f4f0e0'],
@@ -288,6 +311,22 @@ function groundPair(kind) {
 }
 export function groundTexture(kind) { return groundPair(kind).map; }
 export function groundNormal(kind) { return groundPair(kind).normal; }
+export function groundRough(kind) { return groundPair(kind).rough; }
+
+// tufo de capim (alpha recortado) para a vegetação rasteira
+export function grassBladeTexture() {
+  return tex('grassblade', 128, 128, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    const rnd = mulberry32(31);
+    for (let i = 0; i < 26; i++) {
+      const x = 10 + rnd() * (w - 20), top = 10 + rnd() * 60, bend = (rnd() - 0.5) * 30;
+      const grd = g.createLinearGradient(0, h, 0, top);
+      grd.addColorStop(0, '#2f6b1f'); grd.addColorStop(1, rnd() < 0.3 ? '#b8d45a' : '#6fbf3a');
+      g.fillStyle = grd;
+      g.beginPath(); g.moveTo(x - 3, h); g.quadraticCurveTo(x + bend * 0.5, (h + top) / 2, x + bend, top); g.quadraticCurveTo(x + bend * 0.5 + 2, (h + top) / 2, x + 3, h); g.fill();
+    }
+  }, { repeat: false });
+}
 
 // ---------------- ÁGUA E LAVA ----------------
 export function lavaTexture() {

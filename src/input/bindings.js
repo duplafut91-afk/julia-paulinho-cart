@@ -15,6 +15,7 @@ export const ACTIONS = [
   { id: 'accelerate', label: 'Acelerar', group: 'race', analog: true },
   { id: 'brake', label: 'Frear / Ré', group: 'race', analog: true },
   { id: 'drift', label: 'Derrapagem (Drift)', group: 'race' },
+  { id: 'jump', label: 'Pular', group: 'race' },
   { id: 'item', label: 'Usar item', group: 'race' },
   { id: 'lookBack', label: 'Olhar para trás', group: 'race' },
   { id: 'horn', label: 'Buzina', group: 'race' },
@@ -35,6 +36,10 @@ const B = (i) => ({ t: 'button', i });
 const AX = (i, d, rest = 0) => ({ t: 'axis', i, d, rest });
 const HAT = (i, dir) => ({ t: 'hat', i, dir });
 
+// Versão do mapeamento padrão. Ao mudar o padrão, perfis antigos são migrados (input.js).
+// v2: Y = drift, A = pular (antes A fazia drift e Y buzinava).
+export const PROFILE_VERSION = 2;
+
 // Layout "standard" da Gamepad API (W3C): o navegador já reorganiza os índices.
 // Vale para GameSir Nova Lite no modo XInput (dongle 2.4G / cabo) e, na maioria dos
 // navegadores, no modo Switch via Bluetooth. 0=baixo 1=direita 2=esquerda 3=cima (posição).
@@ -44,10 +49,11 @@ export function standardProfile() {
     steerRight: [AX(0, +1), B(15)],
     accelerate: [B(7)],
     brake: [B(6)],
-    drift: [B(0), B(5)],
+    drift: [B(3), B(5)],
+    jump: [B(0)],
     item: [B(1), B(4)],
     lookBack: [B(2)],
-    horn: [B(3)],
+    horn: [B(13), B(10)],
     throwForward: [AX(1, -1), B(12)],
     pause: [B(9)],
     options: [B(8)],
@@ -72,10 +78,11 @@ export function genericProfile(gp) {
     steerRight: [AX(0, +1)],
     accelerate: [B(Math.min(7, nb - 1))],
     brake: [B(Math.min(6, nb - 1))],
-    drift: [B(0)],
+    drift: [B(Math.min(3, nb - 1))],
+    jump: [B(0)],
     item: [B(1)],
     lookBack: [B(2)],
-    horn: [B(3)],
+    horn: [B(Math.min(10, nb - 1))],
     throwForward: [AX(1, -1)],
     pause: [B(Math.min(9, nb - 1))],
     options: [B(Math.min(8, nb - 1))],
@@ -150,7 +157,8 @@ export const KEYBOARD_DEFAULT = {
   steerRight: ['ArrowRight', 'KeyD'],
   accelerate: ['ArrowUp', 'KeyW'],
   brake: ['ArrowDown', 'KeyS'],
-  drift: ['Space', 'ShiftLeft'],
+  drift: ['ShiftLeft', 'KeyK'],
+  jump: ['Space', 'KeyJ'],
   item: ['KeyE', 'ControlLeft'],
   lookBack: ['KeyQ'],
   horn: ['KeyH'],

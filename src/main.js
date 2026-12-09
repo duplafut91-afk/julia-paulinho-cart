@@ -281,7 +281,7 @@ class App {
       const players = [{ char: s.lastCharacter, body: s.lastBody, input: this.input.players[0] }];
       if (this.players > 1) players.push({ char: s.p2Character, body: s.p2Body, input: this.input.players[1] });
       const race = new Race({
-        renderer: this.renderer, audio: this.audio, settings: s, trackDef: def,
+        renderer: this.renderer, audio: this.audio, settings: s, trackDef: def, mobile: this.mobile,
         mode: cfg.mode, difficulty: cfg.difficulty, level: cfg.level || 0, players, rivalChar: cfg.rival,
       });
       try {

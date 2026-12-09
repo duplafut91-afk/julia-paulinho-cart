@@ -42,6 +42,7 @@ html, body { margin:0; height:100%; overflow:hidden; overscroll-behavior:none; t
 .b-gas { background:linear-gradient(#20e3a8,#058a65); }
 .b-brake { background:linear-gradient(#ff6b7d,#b3122e); }
 .b-drift { background:linear-gradient(#ffd84d,#e09400); color:#2a1700; text-shadow:none; }
+.b-jump { background:linear-gradient(#5ad1ff,#1268b3); }
 .b-item { background:linear-gradient(#ff5fd2,#a3127f); }
 .b-small { background:linear-gradient(#4a3a8a,#2a1f5c); }
 .b-start { background:linear-gradient(#4a3a8a,#2a1f5c); border-radius:14px; }

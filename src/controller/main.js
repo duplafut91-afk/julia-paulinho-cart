@@ -146,16 +146,18 @@ function raceLayout() {
     <div class="left">${left}</div>
     <div class="right">
       ${btn('b-small', BTN.X, '👀', 'TRÁS', 'width:62px;height:62px;right:calc(100% - 64px);top:0')}
-      ${btn('b-small', BTN.Y, '📯', 'BUZINA', 'width:62px;height:62px;right:calc(100% - 136px);top:0')}
+      ${btn('b-small', BTN.DOWN, '📯', 'BUZINA', 'width:62px;height:62px;right:calc(100% - 136px);top:0')}
       ${btn('b-start', BTN.START, '⏸', '', 'width:62px;height:46px;right:0;top:0')}
       ${auto
-    ? btn('b-drift', BTN.A, 'DRIFT', 'segure', 'width:128px;height:128px;right:0;bottom:0')
-      + btn('b-item', BTN.B, 'ITEM', '', 'width:100px;height:100px;right:142px;bottom:56px')
-      + btn('b-brake', BTN.LT, 'FREIO', 'ré', 'width:80px;height:80px;right:256px;bottom:0')
-    : btn('b-gas', BTN.RT, 'GÁS', '', 'width:124px;height:124px;right:0;bottom:0')
-      + btn('b-drift', BTN.A, 'DRIFT', 'segure', 'width:112px;height:112px;right:136px;bottom:0')
-      + btn('b-item', BTN.B, 'ITEM', '', 'width:92px;height:92px;right:72px;bottom:136px')
-      + btn('b-brake', BTN.LT, 'FREIO', 'ré', 'width:78px;height:78px;right:258px;bottom:0')}
+    ? btn('b-drift', BTN.Y, 'DRIFT', 'segure', 'width:118px;height:118px;right:0;bottom:0')
+      + btn('b-jump', BTN.A, 'PULO', '', 'width:92px;height:92px;right:126px;bottom:0')
+      + btn('b-item', BTN.B, 'ITEM', '', 'width:96px;height:96px;right:40px;bottom:128px')
+      + btn('b-brake', BTN.LT, 'FREIO', 'ré', 'width:76px;height:76px;right:226px;bottom:0')
+    : btn('b-gas', BTN.RT, 'GÁS', '', 'width:112px;height:112px;right:0;bottom:0')
+      + btn('b-drift', BTN.Y, 'DRIFT', 'segure', 'width:96px;height:96px;right:120px;bottom:0')
+      + btn('b-jump', BTN.A, 'PULO', '', 'width:80px;height:80px;right:224px;bottom:0')
+      + btn('b-item', BTN.B, 'ITEM', '', 'width:90px;height:90px;right:60px;bottom:122px')
+      + btn('b-brake', BTN.LT, 'FREIO', 'ré', 'width:72px;height:72px;right:160px;bottom:104px')}
     </div></div>`;
 }
 

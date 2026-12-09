@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <title>Paulinho e Julia KART</title>
-<link rel="stylesheet" href="styles.css?v=mxfhak0k">
+<link rel="stylesheet" href="styles.css?v=mxfj4hmj">
 </head>
 <body>
 <div id="game"></div>
@@ -47,7 +47,7 @@
 </script>
 <script>
 (function () {
-  var parts = ["js/game.0.js?v=mxfhak0k","js/game.1.js?v=mxfhak0k","js/game.2.js?v=mxfhak0k","js/game.3.js?v=mxfhak0k","js/game.4.js?v=mxfhak0k","js/game.5.js?v=mxfhak0k","js/game.6.js?v=mxfhak0k","js/game.7.js?v=mxfhak0k"];
+  var parts = ["js/game.0.js?v=mxfj4hmj","js/game.1.js?v=mxfj4hmj","js/game.2.js?v=mxfj4hmj","js/game.3.js?v=mxfj4hmj","js/game.4.js?v=mxfj4hmj","js/game.5.js?v=mxfj4hmj","js/game.6.js?v=mxfj4hmj","js/game.7.js?v=mxfj4hmj","js/game.8.js?v=mxfj4hmj"];
   function get(u, tries) {
     return fetch(u).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status + ' em ' + u); return r.text(); })
       .catch(function (e) { if (tries > 0) return new Promise(function (ok) { setTimeout(ok, 800); }).then(function () { return get(u, tries - 1); }); throw e; });

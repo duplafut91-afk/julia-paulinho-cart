@@ -7,7 +7,8 @@ export const DEFAULT_SETTINGS = {
   musicVolume: 0.55,
   sfxVolume: 0.9,
   quality: null,            // low | medium | high (null = escolhido automaticamente pelo aparelho)
-  shadows: 'auto',          // auto | off (sombra simples) | low (reais) | high (reais suaves)
+  shadows: 'auto',
+  post: 'auto',             // efeitos de tela: auto | off | light (bloom, cor) | full (+ oclusão de ambiente)          // auto | off (sombra simples) | low (reais) | high (reais suaves)
   splitLayout: 'auto',      // tela dividida: auto | side (lado a lado) | stack (em cima/embaixo)
   dynamicResolution: true,  // ajusta a resolução para manter a fluidez
   showFps: false,

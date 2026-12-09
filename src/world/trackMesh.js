@@ -117,7 +117,7 @@ export function buildTrackMeshes(track, quality) {
 
   // --- asfalto
   const night = !!def.night;
-  const roadMat = mat({ map: T.roadTexture(theme), normalMap: hi ? T.roadNormal(theme) : null, normalScale: new THREE.Vector2(0.8, 0.8), roughness: night ? 0.55 : 0.88, metalness: night ? 0.08 : 0, envMapIntensity: night ? 1.4 : 0.5 });
+  const roadMat = mat({ map: T.roadTexture(theme), normalMap: hi ? T.roadNormal(theme) : null, roughnessMap: hi ? T.roadRough(theme) : null, normalScale: new THREE.Vector2(0.9, 0.9), roughness: night ? 0.62 : hi ? 1 : 0.88, metalness: night ? 0.08 : 0, envMapIntensity: night ? 1.4 : 0.6 });
   const road = new THREE.Mesh(ribbon(px, pz, n, true, -hw, hw, { y0: 0.03, vScale: 14, skip: gapSkip }), roadMat);
   road.receiveShadow = true;
   group.add(road);
@@ -498,7 +498,7 @@ function buildBigGround(group, track, anim, hi) {
   // UV em coordenadas de mundo
   const uv = geo.attributes.uv, pos = geo.attributes.position;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / 24, pos.getZ(i) / 24);
-  const gm = mat({ map: T.groundTexture(bigKind), normalMap: hi ? T.groundNormal(bigKind) : null, roughness: theme === 'ice' ? 0.6 : 0.92 });
+  const gm = mat({ map: T.groundTexture(bigKind), normalMap: hi ? T.groundNormal(bigKind) : null, roughnessMap: hi ? T.groundRough(bigKind) : null, roughness: theme === 'ice' ? 0.6 : 1 });
   const ground = new THREE.Mesh(geo, gm);
   ground.position.y = -0.05;
   ground.receiveShadow = true;

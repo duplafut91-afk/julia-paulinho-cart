@@ -170,6 +170,18 @@ function person(head, f, skin, dark) {
     head.add(mesh(new THREE.BoxGeometry(0.36, 0.07, 0.09), smile, 0, -0.25, 0.5)); // sorriso aparece na barba
     for (const s of [-1, 1]) head.add(mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 12), dark, s * 0.17, 0.5, 0.22, -0.9));
     head.add(mesh(new THREE.BoxGeometry(0.75, 0.04, 0.05), dark, 0, 0.53, 0.2, -0.9));
+  } else if (f === 'isabella') {
+    // cabelo castanho-escuro, longo e liso, repartido de lado, caindo pelos ombros; sorriso largo
+    const brown = std(0x2b1810, { roughness: 0.75 });
+    head.add(mesh(new THREE.SphereGeometry(0.56, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), brown, 0, 0.02, -0.03, -0.12));
+    // franja de lado (risca à esquerda)
+    head.add(mesh(new THREE.CapsuleGeometry(0.11, 0.5, 4, 8), brown, 0.18, 0.4, 0.36, 0.2, 0, 1.25));
+    // mechas longas dos lados e atrás
+    for (const sx of [-1, 1]) head.add(mesh(new THREE.CapsuleGeometry(0.16, 0.95, 4, 8), brown, sx * 0.47, -0.42, 0.02, 0, 0, sx * 0.06));
+    head.add(mesh(new THREE.BoxGeometry(0.95, 1.15, 0.28), brown, 0, -0.42, -0.36, 0.08));
+    head.add(mesh(new THREE.BoxGeometry(0.4, 0.09, 0.08), smile, 0, -0.24, 0.48)); // sorriso bem largo
+    for (const sx of [-1, 1]) head.add(mesh(new THREE.SphereGeometry(0.075, 8, 6), std(0xe8687a, { roughness: 0.6 }), sx * 0.32, -0.12, 0.42)); // bochechas rosadas
+    head.add(mesh(new THREE.SphereGeometry(0.05, 6, 5), std(0xffffff, { metalness: 0.6, roughness: 0.2 }), 0.5, -0.17, 0.05)); // brinco
   } else {
     // cabelo preso (coque/rabo), óculos redondos cor-de-rosa
     head.add(mesh(new THREE.SphereGeometry(0.55, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), hair, 0, 0.03, -0.04, -0.2));
@@ -216,7 +228,7 @@ function driver(ch) {
     head.add(mesh(new THREE.SphereGeometry(0.13, 10, 8), white, s * 0.19, 0.08, 0.43));
     head.add(mesh(new THREE.SphereGeometry(0.065, 8, 6), dark, s * 0.19, 0.08, 0.54));
   }
-  if (f === 'paulinho' || f === 'julia') { person(head, f, skin, dark); return g; }
+  if (f === 'paulinho' || f === 'julia' || f === 'isabella') { person(head, f, skin, dark); return g; }
   // capacete aberto (casquete) com a cor de destaque
   const helm = mesh(new THREE.SphereGeometry(0.56, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), acc, 0, 0.04, -0.03, -0.25);
   head.add(helm);

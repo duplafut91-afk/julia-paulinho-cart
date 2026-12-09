@@ -44,6 +44,7 @@ const ENGINE_PROFILES = {
 const HORNS = {
   paulinho: { notes: [[50, 0.18], [50, 0.12], [57, 0.4]], type: 'sawtooth', chord: [0, 4], vol: 0.1 },
   julia: { notes: [[79, 0.1], [84, 0.1], [88, 0.25]], type: 'triangle', chord: [0, 4], vol: 0.13 },
+  isabella: { notes: [[76, 0.12], [81, 0.12], [86, 0.12], [88, 0.28]], type: 'triangle', chord: [0, 7], vol: 0.12 },
   rex:   { notes: [[43, 0.45]], type: 'sawtooth', chord: [0, 3], vol: 0.13 },
   kiko:  { notes: [[67, 0.1], [72, 0.1], [67, 0.1], [72, 0.15]], type: 'square', chord: [0], vol: 0.11 },
   nina:  { notes: [[76, 0.35]], type: 'triangle', chord: [0], glide: 0.7, vol: 0.14 },
@@ -270,6 +271,38 @@ export class AudioEngine {
       case 'iceBreak': for (let i = 0; i < 6; i++) this._tone({ f: 2000 + Math.random() * 3000, dur: 0.05, type: 'triangle', vol: 0.05 * v, at: i * 0.025 }); this._noise({ dur: 0.25, vol: 0.18 * v, filter: 'highpass', freq: 3000 }); break;
       case 'tornado': this._noise({ dur: 2.2, vol: 0.3 * v, filter: 'bandpass', freq: 250, freq2: 900, q: 1.5, attack: 0.3 }); this._noise({ dur: 2.0, vol: 0.12 * v, filter: 'bandpass', freq: 1600, freq2: 600, q: 4, attack: 0.3 }); break;
       case 'teleport': this._tone({ f: 200, f2: 2400, dur: 0.35, type: 'sine', vol: 0.12 * v }); this._tone({ f: 2400, f2: 400, dur: 0.35, type: 'triangle', vol: 0.08 * v, at: 0.3 }); this._noise({ dur: 0.6, vol: 0.08 * v, filter: 'bandpass', freq: 3000, q: 8 }); break;
+      // ---- pulo (botão A)
+      case 'jumpHop': this._tone({ f: 260, f2: 620, dur: 0.14, type: 'triangle', vol: 0.1 * v }); this._noise({ dur: 0.18, vol: 0.06 * v, filter: 'bandpass', freq: 900, freq2: 2200, q: 1.2 }); break;
+      // ---- projéteis e poderes de combate
+      case 'fireball': this._noise({ dur: 0.6, vol: 0.22 * v, filter: 'bandpass', freq: 400, freq2: 1400, q: 0.9, attack: 0.03 }); this._tone({ f: 180, f2: 90, dur: 0.4, type: 'sawtooth', vol: 0.05 * v }); break;
+      case 'fireHit': this._noise({ dur: 0.5, vol: 0.3 * v, filter: 'lowpass', freq: 1800, freq2: 200 }); this._tone({ f: 140, f2: 50, dur: 0.35, type: 'sine', vol: 0.25 * v }); break;
+      case 'burn': this._noise({ dur: 0.9, vol: 0.15 * v, filter: 'bandpass', freq: 1200, q: 0.8, attack: 0.05 }); break;
+      case 'boomerang': for (let i = 0; i < 8; i++) this._noise({ dur: 0.1, vol: 0.12 * v, filter: 'bandpass', freq: 700 + i * 60, q: 3, at: i * 0.12 }); break;
+      case 'catch': this._tone({ f: 660, dur: 0.06, type: 'square', vol: 0.06 * v }); this._tone({ f: 990, dur: 0.08, type: 'square', vol: 0.06 * v, at: 0.06 }); break;
+      case 'energyCannon':
+        this._tone({ f: 300, f2: 1600, dur: 0.18, type: 'sawtooth', vol: 0.1 * v });
+        this._tone({ f: 120, f2: 40, dur: 0.45, type: 'square', vol: 0.18 * v, at: 0.12 });
+        this._noise({ dur: 0.5, vol: 0.35 * v, filter: 'bandpass', freq: 2500, freq2: 400, q: 1, at: 0.1 });
+        break;
+      case 'energyBlast': this._noise({ dur: 0.9, vol: 0.45 * v, filter: 'lowpass', freq: 3000, freq2: 120 }); this._tone({ f: 900, f2: 60, dur: 0.6, type: 'sawtooth', vol: 0.12 * v }); this._tone({ f: 90, f2: 30, dur: 0.7, type: 'sine', vol: 0.4 * v }); break;
+      case 'bombTick': this._tone({ f: 1400, dur: 0.04, type: 'square', vol: 0.06 * v }); break;
+      case 'bigExplosion': this._noise({ dur: 1.4, vol: 0.65 * v, filter: 'lowpass', freq: 2400, freq2: 60 }); this._tone({ f: 100, f2: 25, dur: 1.0, type: 'sine', vol: 0.6 * v }); break;
+      case 'shockwave': this._tone({ f: 80, f2: 30, dur: 0.6, type: 'sine', vol: 0.55 * v }); this._noise({ dur: 0.7, vol: 0.35 * v, filter: 'bandpass', freq: 300, freq2: 3000, q: 0.8 }); this._tone({ f: 600, f2: 120, dur: 0.4, type: 'triangle', vol: 0.08 * v }); break;
+      case 'portal': this._tone({ f: 200, f2: 800, dur: 0.5, type: 'sine', vol: 0.12 * v }); this._tone({ f: 300, f2: 1200, dur: 0.5, type: 'triangle', vol: 0.06 * v, at: 0.08 }); break;
+      case 'portalPass': this._noise({ dur: 0.6, vol: 0.3 * v, filter: 'bandpass', freq: 600, freq2: 3500, q: 1.5 }); [0, 7, 12].forEach((n, i) => this._tone({ f: NOTE(72 + n), dur: 0.1, type: 'triangle', vol: 0.07 * v, at: i * 0.05 })); break;
+      case 'magnet': this._tone({ f: 110, dur: 0.6, type: 'sawtooth', vol: 0.06 * v }); this._tone({ f: 111.5, dur: 0.6, type: 'sawtooth', vol: 0.06 * v }); this._tone({ f: 440, f2: 880, dur: 0.4, type: 'sine', vol: 0.08 * v }); break;
+      case 'ghost': this._tone({ f: 600, f2: 300, dur: 0.8, type: 'sine', vol: 0.1 * v }); this._tone({ f: 900, f2: 450, dur: 0.8, type: 'sine', vol: 0.06 * v, at: 0.1 }); break;
+      case 'reflector': this._tone({ f: 800, f2: 1600, dur: 0.3, type: 'triangle', vol: 0.1 * v }); this._noise({ dur: 0.4, vol: 0.1 * v, filter: 'highpass', freq: 5000 }); break;
+      case 'reflect': this._tone({ f: 2200, f2: 700, dur: 0.18, type: 'square', vol: 0.08 * v }); this._tone({ f: 1100, dur: 0.25, type: 'triangle', vol: 0.08 * v, at: 0.05 }); break;
+      case 'meteorStart': this._noise({ dur: 2, vol: 0.25 * v, filter: 'lowpass', freq: 500, freq2: 150, attack: 0.5 }); this._tone({ f: 55, dur: 1.5, type: 'sawtooth', vol: 0.08 * v }); break;
+      case 'meteorFall': this._noise({ dur: 1.3, vol: 0.2 * v, filter: 'bandpass', freq: 2400, freq2: 300, q: 1.5, attack: 0.3 }); break;
+      case 'globalLightning':
+        this._noise({ dur: 0.15, vol: 0.6 * v, filter: 'highpass', freq: 2000 });
+        for (let i = 0; i < 6; i++) this._tone({ f: 2000 + Math.random() * 2000, f2: 200, dur: 0.08, type: 'square', vol: 0.06 * v, at: 0.05 + i * 0.05 });
+        this._noise({ dur: 2.6, vol: 0.6 * v, filter: 'lowpass', freq: 700, freq2: 40, at: 0.15, attack: 0.05 });
+        this._tone({ f: 55, f2: 25, dur: 2.2, type: 'sawtooth', vol: 0.22 * v, at: 0.1 });
+        break;
+      case 'thunder': this._noise({ dur: 1.8, vol: 0.35 * v, filter: 'lowpass', freq: 500, freq2: 50, attack: 0.08 }); break;
       // ---- perigos
       case 'mushroom': this._tone({ f: 180, f2: 720, dur: 0.3, type: 'sine', vol: 0.22 * v }); this._tone({ f: 360, f2: 1100, dur: 0.25, type: 'triangle', vol: 0.06 * v, at: 0.04 }); break;
       case 'avalanche': this._noise({ dur: 2.0, vol: 0.25 * v, filter: 'lowpass', freq: 400, freq2: 150, attack: 0.4 }); break;

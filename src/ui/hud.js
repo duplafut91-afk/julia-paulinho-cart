@@ -17,7 +17,21 @@ export const ITEM_ICONS = {
   teleport: `<svg viewBox="0 0 64 64"><ellipse cx="32" cy="50" rx="22" ry="7" fill="none" stroke="#d16bff" stroke-width="4"/><ellipse cx="32" cy="14" rx="22" ry="7" fill="none" stroke="#f0c8ff" stroke-width="4"/><path d="M32 44 V22 M24 30 L32 22 L40 30" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   speedMult: `<svg viewBox="0 0 64 64"><path d="M8 48 A26 26 0 0 1 56 48" fill="none" stroke="#ffd23f" stroke-width="6" stroke-linecap="round"/><path d="M32 48 L46 26" stroke="#fff" stroke-width="5" stroke-linecap="round"/><text x="32" y="62" text-anchor="middle" font-size="15" font-weight="900" fill="#ffd23f" font-family="sans-serif">x1.25</text></svg>`,
 };
-const EFFECT_ICON = { forcefield: 'forcefield', shield: 'shield', speedMult: 'speedMult', hyper: 'hyper', freeze: 'freeze', lightning: 'lightning' };
+Object.assign(ITEM_ICONS, {
+  tripleMissile: `<svg viewBox="0 0 64 64"><g transform="rotate(-45 32 32)">${[16, 32, 48].map((x) => `<rect x="${x - 6}" y="16" width="12" height="28" rx="5" fill="#e63946" stroke="#3a0000" stroke-width="2"/><path d="M${x - 6} 20 Q${x} 4 ${x + 6} 20Z" fill="#fff" stroke="#3a0000" stroke-width="2"/><path d="M${x - 4} 46 Q${x} 58 ${x + 4} 46Z" fill="#ff9f1c"/>`).join('')}</g></svg>`,
+  fireball: `<svg viewBox="0 0 64 64"><path d="M32 6 C40 18 52 22 50 38 C48 52 38 58 32 58 C24 58 14 52 14 40 C14 30 22 26 24 16 C28 24 30 22 32 6Z" fill="#ff5a00" stroke="#7a1a00" stroke-width="2.5"/><path d="M32 26 C36 32 42 36 40 44 C38 52 26 52 24 44 C23 38 28 34 32 26Z" fill="#ffd36a"/></svg>`,
+  bomb: `<svg viewBox="0 0 64 64"><circle cx="30" cy="38" r="20" fill="#1c1c24" stroke="#000" stroke-width="3"/><rect x="25" y="14" width="10" height="8" rx="2" fill="#666"/><path d="M33 14 Q40 4 48 8" stroke="#c8a46a" stroke-width="3" fill="none"/><circle cx="50" cy="8" r="5" fill="#ffe14d"/><ellipse cx="22" cy="30" rx="5" ry="3" fill="rgba(255,255,255,.35)" transform="rotate(-30 22 30)"/><path d="M12 38 H48" stroke="#ff2a6d" stroke-width="4"/></svg>`,
+  boomerang: `<svg viewBox="0 0 64 64"><path d="M8 50 L30 12 Q34 8 38 12 L58 48 Q60 54 54 54 Q48 52 34 30 Q30 26 26 32 Q16 52 12 54 Q6 54 8 50Z" fill="#c97a2a" stroke="#5a2a00" stroke-width="3" stroke-linejoin="round"/><path d="M14 46 L22 34 M50 46 L42 34" stroke="#2a9d8f" stroke-width="5"/></svg>`,
+  energyCannon: `<svg viewBox="0 0 64 64"><rect x="6" y="24" width="30" height="16" rx="5" fill="#3a4a6a" stroke="#111" stroke-width="2.5"/><rect x="30" y="27" width="10" height="10" fill="#2a3448"/><ellipse cx="48" cy="32" rx="14" ry="9" fill="#3ee0ff" opacity=".55"/><ellipse cx="48" cy="32" rx="8" ry="5" fill="#e8ffff"/><circle cx="14" cy="32" r="3" fill="#3ee0ff"/></svg>`,
+  globalLightning: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#1a1e3a" stroke="#fff36a" stroke-width="3"/><path d="M20 10 L14 30 L22 30 L17 46 L30 24 L22 24 L27 10Z M44 12 L38 30 L45 30 L40 50 L54 26 L46 26 L50 12Z" fill="#fff36a" stroke="#7a5a00" stroke-width="1.5" stroke-linejoin="round"/><path d="M30 34 L26 46 L31 46 L28 58 L38 42 L33 42 L36 34Z" fill="#ffffff"/></svg>`,
+  shockwave: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="8" fill="#e8d8ff"/><circle cx="32" cy="32" r="16" fill="none" stroke="#b388ff" stroke-width="4"/><circle cx="32" cy="32" r="25" fill="none" stroke="#7a4dff" stroke-width="3" stroke-dasharray="6 4"/></svg>`,
+  speedPortal: `<svg viewBox="0 0 64 64"><ellipse cx="32" cy="32" rx="18" ry="26" fill="rgba(6,214,160,.25)" stroke="#06d6a0" stroke-width="5"/><path d="M22 32 H44 M36 24 L44 32 L36 40" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  magnet: `<svg viewBox="0 0 64 64"><path d="M14 12 V34 A18 18 0 0 0 50 34 V12 H38 V34 A6 6 0 0 1 26 34 V12Z" fill="#ff4d6d" stroke="#5a0010" stroke-width="2.5"/><rect x="14" y="8" width="12" height="9" fill="#ddd" stroke="#333" stroke-width="2"/><rect x="38" y="8" width="12" height="9" fill="#ddd" stroke="#333" stroke-width="2"/></svg>`,
+  ghost: `<svg viewBox="0 0 64 64"><path d="M14 56 V28 A18 18 0 0 1 50 28 V56 L44 50 L38 56 L32 50 L26 56 L20 50Z" fill="rgba(220,240,255,.85)" stroke="#7ab8e0" stroke-width="3" stroke-linejoin="round"/><circle cx="25" cy="30" r="4" fill="#223"/><circle cx="39" cy="30" r="4" fill="#223"/><ellipse cx="32" cy="41" rx="4" ry="5" fill="#223"/></svg>`,
+  reflector: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="25" fill="rgba(255,233,168,.3)" stroke="#ffe9a8" stroke-width="4"/><path d="M14 20 L30 30 M30 30 L46 16" stroke="#ff4d4d" stroke-width="4" stroke-linecap="round"/><path d="M40 16 L46 16 L46 22" stroke="#ff4d4d" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="24" cy="44" rx="8" ry="4" fill="rgba(255,255,255,.7)"/></svg>`,
+  meteors: `<svg viewBox="0 0 64 64">${[[46, 18, 7], [24, 30, 9], [42, 48, 6]].map(([x, y, r]) => `<path d="M${x} ${y} L${x + 14} ${y - 14}" stroke="#ff9f1c" stroke-width="${r * 0.7}" stroke-linecap="round" opacity=".7"/><circle cx="${x}" cy="${y}" r="${r}" fill="#5a3a2a" stroke="#ff5a1a" stroke-width="2.5"/>`).join('')}</svg>`,
+});
+const EFFECT_ICON = { forcefield: 'forcefield', shield: 'shield', speedMult: 'speedMult', hyper: 'hyper', freeze: 'freeze', lightning: 'lightning', ghost: 'ghost', reflector: 'reflector', magnet: 'magnet', globalLightning: 'globalLightning', fireball: 'fireball' };
 const SURF_NAME = { ice: '🧊 GELO', sand: '🏜 AREIA', snow: '❄ NEVE', puddle: '💧 POÇA', dirt: '🟤 TERRA', grass: '🌿 GRAMA', rock: '🪨 PEDRA', pavement: '⬜ CALÇADA' };
 const ROULETTE = Object.keys(ITEM_ICONS);
 
@@ -35,6 +49,7 @@ class HudView {
       <div class="hud-time">0:00.000</div>
       <div class="hud-laptimes"></div>
       <div class="hud-item"><div class="hud-item-icon"></div><div class="hud-item-count"></div><div class="hud-item-name"></div><div class="hud-item-hint">B</div></div>
+      <div class="hud-reserve"><div class="hud-reserve-icon"></div><small>RESERVA</small></div>
       <div class="hud-fx"></div>
       <div class="hud-surface hidden"></div>
       <div class="hud-flash"></div>
@@ -50,7 +65,7 @@ class HudView {
     this.el = el;
     const q = (c) => el.querySelector('.' + c);
     this.$ = {};
-    for (const c of ['hud-place', 'hud-place-n', 'hud-place-of', 'hud-lap-n', 'hud-time', 'hud-laptimes', 'hud-item', 'hud-item-icon', 'hud-item-count', 'hud-item-name', 'hud-item-hint', 'hud-fx', 'hud-surface', 'hud-flash', 'hud-speed', 'hud-speed-n', 'hud-drift', 'hud-center', 'hud-count', 'hud-wrong', 'hud-lookback', 'hud-timeleft', 'hud-done']) this.$[c] = q(c);
+    for (const c of ['hud-place', 'hud-place-n', 'hud-place-of', 'hud-lap-n', 'hud-time', 'hud-laptimes', 'hud-item', 'hud-item-icon', 'hud-item-count', 'hud-item-name', 'hud-item-hint', 'hud-fx', 'hud-surface', 'hud-flash', 'hud-reserve', 'hud-reserve-icon', 'hud-speed', 'hud-speed-n', 'hud-drift', 'hud-center', 'hud-count', 'hud-wrong', 'hud-lookback', 'hud-timeleft', 'hud-done']) this.$[c] = q(c);
     this.arc = el.querySelector('.spd-fg');
     this.lastItem = undefined; this.rollIdx = 0; this.lastCount = 0; this._lt = '';
     this.speedCanvas = document.createElement('canvas');
@@ -86,6 +101,13 @@ class HudView {
       itemBox.classList.toggle('ready', !!st.item);
       $['hud-item-icon'].innerHTML = st.item ? ITEM_ICONS[st.item] : '';
       $['hud-item-name'].textContent = st.item ? ITEMS[st.item].name : '';
+    }
+    // item guardado (reserva)
+    const resKey = st.rouletteReserve ? '__roll' + Math.floor(performance.now() / 90) : (st.reserve || '') + (st.reserveCount > 1 ? st.reserveCount : '');
+    if (resKey !== this._res) {
+      this._res = resKey;
+      $['hud-reserve'].classList.toggle('on', !!(st.reserve || st.rouletteReserve));
+      $['hud-reserve-icon'].innerHTML = st.rouletteReserve ? ITEM_ICONS[ROULETTE[Math.floor(performance.now() / 90) % ROULETTE.length]] : st.reserve ? ITEM_ICONS[st.reserve] : '';
     }
     const cnt = st.item && st.itemCount > 1 ? `x${st.itemCount}` : '';
     if ($['hud-item-count'].textContent !== cnt) $['hud-item-count'].textContent = cnt;

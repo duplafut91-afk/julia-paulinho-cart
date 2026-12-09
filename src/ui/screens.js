@@ -83,7 +83,7 @@ export function characterScreen(app, { player = 0 } = {}) {
   const nameBox = h('div', {});
   const update = () => {
     const ch = CHARACTERS[s[CK]], b = BODIES[s[BK]];
-    nameBox.innerHTML = `<h3 style="margin:0;font-size:30px;color:${hex(ch.color === 0xf4f4f4 ? 0xdddddd : ch.color)}">${ch.name}</h3><p style="margin:2px 0 8px;opacity:.8">${ch.desc} · kart <b>${b.name}</b> (${b.desc})</p>`;
+    nameBox.innerHTML = `${ch.photo ? `<img src="${ch.photo}" alt="" style="float:right;width:74px;height:74px;border-radius:50%;object-fit:cover;border:3px solid ${hex(ch.color)};margin-left:10px">` : ''}<h3 style="margin:0;font-size:30px;color:${hex(ch.color === 0xf4f4f4 ? 0xdddddd : ch.color)}">${ch.name}</h3><p style="margin:2px 0 8px;opacity:.8">${ch.desc} · kart <b>${b.name}</b> (${b.desc})</p>`;
     statsBox.replaceChildren(statBars(computeStats(ch, b)));
     app.preview.setKart(s[CK], s[BK]);
   };
@@ -91,7 +91,7 @@ export function characterScreen(app, { player = 0 } = {}) {
   const bOpt = option('Kart', { get: () => s[BK], set: (v) => { s[BK] = v; update(); }, values: BODIES.map((_, i) => i), format: (v) => BODIES[v].name });
   const grid = h('div', { class: 'row', style: 'gap:8px;margin:8px 0;max-width:470px' },
     ...CHARACTERS.map((c, i) => {
-      const d = h('div', { class: 'card', style: `width:52px;height:52px;padding:0;border-radius:50%;background:${hex(c.color)};display:flex;align-items:center;justify-content:center;font-weight:900;color:#000;font-size:20px`, title: c.name, onClick: () => { s[CK] = i; chOpt._render(); update(); } }, c.name[0]);
+      const d = h('div', { class: 'card', style: `width:52px;height:52px;padding:0;border-radius:50%;background:${c.photo ? `center/cover url(${c.photo})` : hex(c.color)};display:flex;align-items:center;justify-content:center;font-weight:900;color:#000;font-size:20px`, title: c.name, onClick: () => { s[CK] = i; chOpt._render(); update(); } }, c.photo ? "" : c.name[0]);
       return d;
     }));
   const el = screen('',
@@ -222,6 +222,7 @@ export function settingsScreen(app, { from = 'title', overlay = false } = {}) {
       option('Música', { get: () => s.musicVolume, set: (v) => { s.musicVolume = v; ch(); }, slider: true }),
       option('Efeitos', { get: () => s.sfxVolume, set: (v) => { s.sfxVolume = v; ch(); }, slider: true }),
       option('Qualidade gráfica', { get: () => s.quality, set: (v) => { s.quality = v; ch(); }, values: ['low', 'medium', 'high'], format: (v) => ({ low: 'Baixa', medium: 'Média', high: 'Alta' })[v] }),
+      option('Efeitos de tela', { get: () => s.post || 'auto', set: (v) => { s.post = v; ch(); }, values: ['auto', 'off', 'light', 'full'], format: (v) => ({ auto: 'Automáticos (pela qualidade)', off: 'Desligados (mais leve)', light: 'Leves (brilho, cor, velocidade)', full: 'Completos (+ oclusão de ambiente)' })[v] }),
       option('Sombras', { get: () => s.shadows || 'auto', set: (v) => { s.shadows = v; ch(); }, values: ['auto', 'off', 'low', 'high'], format: (v) => ({ auto: 'Automáticas (pela qualidade)', off: 'Simples (mais leve)', low: 'Reais', high: 'Reais suaves' })[v] }),
       option('Tela dividida (2 jogadores)', { get: () => s.splitLayout || 'auto', set: (v) => { s.splitLayout = v; ch(); }, values: ['auto', 'side', 'stack'], format: (v) => ({ auto: 'Automática', side: 'Lado a lado', stack: 'Em cima / embaixo' })[v] }),
       option('Resolução automática', { get: () => s.dynamicResolution, set: (v) => { s.dynamicResolution = v; ch(); }, values: [true, false], format: (v) => (v ? 'Ligada (mais fluido)' : 'Desligada') }),
@@ -288,7 +289,7 @@ export function controllerScreen(app, { from = 'title', overlay = false } = {}) 
     const done = () => { row.classList.remove('listening'); listening = null; app.nav.locked = false; renderBindings(); };
   };
 
-  const wizardActions = ['steerLeft', 'steerRight', 'accelerate', 'brake', 'drift', 'item', 'lookBack', 'horn', 'pause', 'options', 'confirm', 'back'];
+  const wizardActions = ['steerLeft', 'steerRight', 'accelerate', 'brake', 'drift', 'jump', 'item', 'lookBack', 'horn', 'pause', 'options', 'confirm', 'back'];
   const nextWizard = () => {
     if (!wizard) return;
     const id = wizardActions[wizard.i++];

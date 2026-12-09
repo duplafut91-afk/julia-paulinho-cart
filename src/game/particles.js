@@ -106,8 +106,43 @@ export class Effects {
     this.smoke = new ParticleSystem(Math.floor(1800 * mul), false);
     scene.add(this.glow.points); scene.add(this.smoke.points);
     this.quality = quality;
+    this.scene = scene;
+    // ondas circulares no chão (explosões, choque, pulo)
+    this.rings = [];
+    const ringGeo = new THREE.RingGeometry(0.82, 1, 48).rotateX(-Math.PI / 2);
+    for (let i = 0; i < 10; i++) {
+      const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      m.visible = false; m.renderOrder = 6; m.frustumCulled = false;
+      scene.add(m);
+      this.rings.push({ m, t: 0, dur: 1, r: 1 });
+    }
+    // uma luz dinâmica reaproveitada (clarões de explosão/raio). Fica sempre na cena com
+    // intensidade 0 para não recompilar shaders quando acende.
+    this.light = null;
+    if (quality !== 'low') {
+      this.light = new THREE.PointLight(0xffaa55, 0, 45, 1.6);
+      this.light.position.set(0, -100, 0);
+      scene.add(this.light);
+      this.lightT = 0; this.lightMax = 0;
+    }
   }
-  update(dt, camera, h) { this.glow.update(dt, camera, h); this.smoke.update(dt, camera, h); }
+  update(dt, camera, h) {
+    this.glow.update(dt, camera, h); this.smoke.update(dt, camera, h);
+    for (const r of this.rings) {
+      if (!r.m.visible) continue;
+      r.t += dt;
+      const u = r.t / r.dur;
+      if (u >= 1) { r.m.visible = false; continue; }
+      const e = 1 - Math.pow(1 - u, 3);
+      r.m.scale.setScalar(0.3 + e * r.r);
+      r.m.material.opacity = (1 - u) * r.a;
+    }
+    if (this.light && this.lightT > 0) {
+      this.lightT -= dt;
+      this.light.intensity = Math.max(0, this.lightT / this.lightDur) ** 2 * this.lightMax;
+      if (this.lightT <= 0) this.light.intensity = 0;
+    }
+  }
   // ajusta o tamanho dos pontos para a câmera da vista atual (tela dividida)
   setView(camera, h) {
     const sc = h / (2 * Math.tan((camera.fov * Math.PI) / 360));
@@ -115,17 +150,40 @@ export class Effects {
   }
   clear() { this.glow.clear(); this.smoke.clear(); }
 
-  explosion(x, y, z, scale = 1) {
-    this.glow.burst(Math.floor(60 * scale), () => {
+  groundRing(x, y, z, color, radius = 6, dur = 0.5, alpha = 0.9) {
+    let r = this.rings.find((q) => !q.m.visible);
+    if (!r) r = this.rings.reduce((a, b) => (a.t / a.dur > b.t / b.dur ? a : b));
+    r.m.visible = true; r.t = 0; r.dur = dur; r.r = radius; r.a = alpha;
+    r.m.position.set(x, y, z); r.m.material.color.set(color);
+  }
+
+  flash(x, y, z, color = 0xffaa55, intensity = 60, dur = 0.35) {
+    if (!this.light) return;
+    if (this.lightT > 0 && this.lightMax > intensity) return;
+    this.light.position.set(x, y + 2, z); this.light.color.set(color);
+    this.lightMax = intensity; this.lightT = dur; this.lightDur = dur;
+  }
+
+  explosion(x, y, z, scale = 1, tint = null) {
+    const hot = tint ?? 0xffe08a, cold = tint ? tint : 0xff3d00;
+    // clarão central
+    this.glow.emit({ x, y: y + 1, z, life: 0.22, size: 9 * scale, size1: 3 * scale, color: 0xffffff, color1: hot, alpha: 1, alpha1: 0 });
+    // bola de fogo
+    this.glow.burst(Math.floor(50 * scale), () => {
       const a = Math.random() * Math.PI * 2, e = Math.random() * Math.PI - Math.PI / 2;
       const s = (8 + Math.random() * 16) * scale;
-      return { x, y: y + 1, z, vx: Math.cos(a) * Math.cos(e) * s, vy: Math.abs(Math.sin(e)) * s + 3, vz: Math.sin(a) * Math.cos(e) * s, life: 0.5 + Math.random() * 0.5, size: 2.5 * scale, size1: 0.5, color: 0xffe08a, color1: 0xff3d00, alpha: 1, alpha1: 0, gravity: 12, drag: 2 };
+      return { x, y: y + 1, z, vx: Math.cos(a) * Math.cos(e) * s, vy: Math.abs(Math.sin(e)) * s + 3, vz: Math.sin(a) * Math.cos(e) * s, life: 0.5 + Math.random() * 0.5, size: 2.5 * scale, size1: 0.5, color: hot, color1: cold, alpha: 1, alpha1: 0, gravity: 12, drag: 2 };
     });
-    this.smoke.burst(Math.floor(25 * scale), () => ({
-      x: x + (Math.random() - 0.5) * 3, y: y + 1, z: z + (Math.random() - 0.5) * 3,
-      vx: (Math.random() - 0.5) * 6, vy: 3 + Math.random() * 5, vz: (Math.random() - 0.5) * 6,
-      life: 1 + Math.random() * 0.8, size: 3 * scale, size1: 7 * scale, color: 0x444444, color1: 0x222222, alpha: 0.7, alpha1: 0, drag: 1.5,
+    // destroços incandescentes
+    this.glow.burst(Math.floor(14 * scale), () => ({ x, y: y + 1, z, vx: (Math.random() - 0.5) * 26 * scale, vy: 8 + Math.random() * 12, vz: (Math.random() - 0.5) * 26 * scale, life: 0.9, size: 0.5, size1: 0.3, color: 0xffd080, color1: 0xff4000, gravity: 30 }));
+    // fumaça "volumétrica": camadas que sobem, crescem e escurecem
+    this.smoke.burst(Math.floor(18 * scale), (i) => ({
+      x: x + (Math.random() - 0.5) * 3 * scale, y: y + 1 + (i % 3), z: z + (Math.random() - 0.5) * 3 * scale,
+      vx: (Math.random() - 0.5) * 6, vy: 3 + Math.random() * 6, vz: (Math.random() - 0.5) * 6,
+      life: 0.9 + Math.random() * 0.9, size: 2.4 * scale, size1: 6.5 * scale, color: i % 4 === 0 ? 0x7a6050 : 0x5a5a5a, color1: 0x3a3a3a, alpha: 0.5, alpha1: 0, drag: 1.4,
     }));
+    this.groundRing(x, Math.max(0.1, y - 0.8), z, tint ?? 0xffa040, 7 * scale, 0.45);
+    this.flash(x, y, z, tint ?? 0xffa040, 70 * scale, 0.4);
   }
 
   sparks(x, y, z, color, n = 3, spread = 4) {

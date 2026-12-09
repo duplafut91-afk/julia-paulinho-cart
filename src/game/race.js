@@ -13,6 +13,8 @@ import { AIDriver } from './ai.js';
 import { ItemSystem } from './items.js';
 import { Effects } from './particles.js';
 import { Trails } from './trail.js';
+import { SkidMarks } from './skids.js';
+import { PostFX, postMode } from './post.js';
 import { CameraRig } from './camera.js';
 import { CHARACTERS, BODIES, computeStats, DIFFICULTIES, ITEMS, BALANCE } from '../config.js';
 import { isLoose } from '../world/surfaces.js';
@@ -89,17 +91,24 @@ export class Race {
     this.sunOffset = new THREE.Vector3(-60, 110, -40);
     sun.castShadow = this.realShadows;
     const sm = this.shadowMode;
-    const mapSize = sm === 'high' && !multi ? 2048 : 1024;
+    // mapa de sombra: maior na qualidade alta; a área coberta fica centrada um pouco à frente do
+    // jogador (onde a câmera olha), o que dá mais nitidez por pixel. Bordas suaves com PCF + raio.
+    const mobile = !!this.opts.mobile;
+    const mapSize = sm === 'high' ? (mobile ? 2048 : 4096) : (mobile ? 1024 : 2048);
     sun.shadow.mapSize.set(mapSize, mapSize);
     const sc = sun.shadow.camera;
-    const ext = sm === 'high' ? 75 : 60;
+    const ext = sm === 'high' ? 62 : 52;
+    this.shadowExt = ext;
     sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.near = 10; sc.far = 320;
-    sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.5;
-    sun.shadow.radius = sm === 'high' ? 3.5 : 1.5;
+    sun.shadow.bias = -0.00025; sun.shadow.normalBias = 0.35;
+    sun.shadow.radius = sm === 'high' ? 4 : 2.2;
+    sun.shadow.blurSamples = 16;
     // sombras suaves e não muito escuras (a luz do céu preenche)
-    if ('intensity' in sun.shadow) sun.shadow.intensity = trackDef.night ? 0.6 : 0.78;
+    if ('intensity' in sun.shadow) sun.shadow.intensity = trackDef.night ? 0.55 : 0.72;
     scene.add(sun); scene.add(sun.target);
     this.sun = sun;
+    this.hemi = hemi;
+    this.baseLight = { sun: sun.intensity, hemi: hemi.intensity };
     renderer.shadowMap.enabled = this.realShadows;
     renderer.shadowMap.type = THREE.PCFShadowMap; // (o PCF do three r18x já é suave com shadow.radius)
     if (trackDef.night) scene.add(new THREE.AmbientLight(0x6060a0, 0.5));
@@ -132,6 +141,7 @@ export class Race {
     await step(0.62, 'Obstáculos e efeitos…');
     this.fx = new Effects(scene, quality);
     this.trails = new Trails(scene, quality);
+    this.skids = new SkidMarks(scene, quality);
     this.hazards = new Hazards(scene, this.track, this.fx, this);
 
     await step(0.7, 'Pilotos na largada…');
@@ -191,13 +201,20 @@ export class Race {
       this.track.contact(k.x, k.z, k.q);
       k.t = k.q.t; k.prevT = k.t;
       k.place = s + 1;
-      k.blobShadow = !this.realShadows;
+      k.blobShadow = true; // mancha de contato (com sombras reais fica mais clara: só "assenta" o kart)
       k._dustColor = dustCol;
       if (this.realShadows) k.object.traverse((o) => { if (o.isMesh && o !== k.model.blob && o !== k.model.shield && o !== k.model.marker) o.castShadow = true; });
       scene.add(k.object);
       this.karts.push(k);
     });
+    if (this.realShadows && this.karts[0]) this.karts[0].model.blob.material.opacity = 0.5;
+    else if (this.karts[0]) this.karts[0].model.blob.material.opacity = 1;
     this.items = new ItemSystem(scene, this.track, this.fx, this);
+    // pós-processamento (bloom, AO, cor, borrão de velocidade)
+    this.postMode = postMode(settings, multi, !!this.opts.mobile);
+    this.post = new PostFX(renderer, scene, this.postMode, trackDef.theme, !!trackDef.night);
+    if (!this.post.enabled) this.post = null;
+    this.storm = 0; this.stormFlashT = 0;
 
     // materiais mais leves em qualidade baixa
     if (quality === 'low') simplifyMaterials(scene);
@@ -224,7 +241,7 @@ export class Race {
     } catch { /* segue mesmo assim */ }
     await step(1, 'Pronto!');
 
-    audio.loadVoice('julia', 'assets/voz-julia.m4a');
+    for (const c of CHARACTERS) if (c.voice) audio.loadVoice(c.id, c.voice);
     audio.playMusic(trackDef.music);
     audio.setMusicTempo(1);
     this.message(trackDef.name, 2.6, 'big');
@@ -275,6 +292,7 @@ export class Race {
       if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose());
     });
     if (this.envRT) { this.envRT.dispose(); this.envRT = null; }
+    if (this.post) { this.post.dispose(); this.post = null; }
     this.scene.environment = null;
   }
 
@@ -333,6 +351,7 @@ export class Race {
       case 'shield': this.sfxAt('shield', k.x, k.z); break;
       case 'lightning':
         this.audio.sfx('lightning', { volume: 1 });
+        for (const t of d.targets) this.fx.flash(t.x, 4, t.z, 0xbfe0ff, 90, 0.35);
         for (const h of this.humans) {
           this.flash(h, 0.35);
           if (d.targets.includes(h)) this.message(`⚡ Raio de ${k.human ? k.human.label : k.name}!`, 1.5, 'bad', h);
@@ -340,13 +359,59 @@ export class Race {
         if (isP) this.message(`⚡ Raio em ${d.targets.length} adversário${d.targets.length > 1 ? 's' : ''}!`, 1.4, 'good', k);
         break;
       case 'tornado': this.sfxAt('tornado', d.x, d.z, { volume: 1.1 }); break;
+      case 'fireball': this.sfxAt('fireball', d.x, d.z, { volume: isP ? 1.1 : 0.9 }); break;
+      case 'fireHit': this.sfxAt('fireHit', d.x, d.z); this.fx.flash(d.x, 1, d.z, 0xff6a00, 40, 0.3); break;
+      case 'boomerang': this.sfxAt('boomerang', d.x, d.z); break;
+      case 'boomerangBack': if (isP) this.sfxFor(k, 'catch'); break;
+      case 'energyCannon':
+        this.sfxAt('energyCannon', d.x, d.z, { volume: 1.2 });
+        this.fx.flash(d.x, 1, d.z, 0x3ee0ff, 60, 0.25);
+        if (isP) { this.shake(k, 0.45, 0.25); this.rumble(k, 0.8, 0.5, 160); }
+        break;
+      case 'energyBlast':
+        this.sfxAt('energyBlast', d.x, d.z, { volume: 1.2 });
+        for (const h of this.humans) { const dd = Math.hypot(d.x - h.x, d.z - h.z); if (dd < 35) { this.shake(h, 0.7 * (1 - dd / 35), 0.4); h.human.distort = Math.max(h.human.distort || 0, 0.5 * (1 - dd / 35)); } }
+        break;
+      case 'bombTick': this.sfxAt('bombTick', d.x, d.z, { volume: 0.7 }); break;
+      case 'shockwave':
+        this.sfxAt('shockwave', d.x, d.z, { volume: 1.2 });
+        this.fx.flash(d.x, 1, d.z, 0xb388ff, 70, 0.35);
+        for (const h of this.humans) { const dd = Math.hypot(d.x - h.x, d.z - h.z); if (dd < 30) { this.shake(h, 0.6, 0.35); h.human.distort = Math.max(h.human.distort || 0, 0.8 * (1 - dd / 30)); } }
+        break;
+      case 'portal': this.sfxAt('portal', d.x, d.z); if (isP) this.message('Portal de velocidade à frente!', 1.2, 'good', k); break;
+      case 'portalPass': this.sfxAt('portalPass', d.x, d.z, { volume: this.isHuman(k) ? 1.2 : 0.8 }); if (this.isHuman(k)) { this.flash(k, 0.2, 0x06d6a0); k.human.distort = 0.35; } break;
+      case 'magnet': this.sfxAt('magnet', k.x, k.z); if (isP) this.message('Campo magnético! Atraindo itens', 1.2, 'good', k); break;
+      case 'ghost': this.sfxAt('ghost', k.x, k.z); if (isP) this.message('👻 Fantasma! Atravesse tudo', 1.2, 'good', k); break;
+      case 'reflector': this.sfxAt('reflector', k.x, k.z); if (isP) this.message('Escudo refletor ativo', 1.2, 'good', k); break;
+      case 'reflect': this.sfxAt('reflect', d.x, d.z, { volume: 1.1 }); if (isP) this.message('Devolvido! ↩', 1.0, 'good', k); break;
+      case 'meteors':
+        this.audio.sfx('meteorStart', { volume: 0.9 });
+        for (const h of this.humans) if (h !== k) this.message('☄ Chuva de meteoros!', 1.8, 'warn', h);
+        if (isP) this.message('☄ Chuva de meteoros lançada!', 1.4, 'good', k);
+        break;
+      case 'meteorFall': this.sfxAt('meteorFall', d.x, d.z, { volume: 0.8 }); break;
+      case 'globalLightning': {
+        // tempestade: o céu escurece, clarões, trovão; todos (menos quem usou) recebem o raio ao mesmo tempo
+        this.storm = 1; this.stormFlashT = 0;
+        this.audio.sfx('globalLightning', { volume: 1.2 });
+        this.fx.flash(this.player.x, 30, this.player.z, 0xfff6c0, 140, 0.6);
+        for (const h of this.humans) {
+          this.flash(h, 0.7, 0xfff6c0);
+          this.shake(h, 0.9, 0.6);
+          h.human.distort = 0.6;
+          if (d.hit.includes(h)) { this.message(`⚡ RAIO GLOBAL de ${k.human ? k.human.label : k.name}!`, 2, 'bad', h); this.rumble(h, 1, 1, 450); }
+          else if (d.blocked.includes(h)) this.message('Seu escudo segurou o raio global!', 1.6, 'good', h);
+          else if (h === k) this.message('⚡ RAIO GLOBAL em todos!', 1.6, 'good', h);
+        }
+        break;
+      }
       case 'teleport': this.sfxAt('teleport', d.fromX, d.fromZ, { volume: 1.1 }); if (isP) { this.flash(k, 0.25, 0xd16bff); this.message('Teletransporte!', 1, 'good', k); } break;
       case 'mushroom': this.sfxAt('mushroom', d.x, d.z); if (isP) this.rumble(k, 0.3, 0.5, 120); break;
       case 'roller': this.sfxAt(d.kind === 'snowball' ? 'avalanche' : d.kind === 'log' ? 'logRoll' : 'tumble', d.x, d.z, { volume: 0.9 }); break;
       case 'lavaLaunch': this.sfxAt('lavaLaunch', d.x, d.z, { volume: 0.7 }); break;
       case 'laserOn': this.sfxAt('laser', d.x, d.z, { volume: 0.8 }); break;
       case 'explosion':
-        this.sfxAt('explosion', d.x, d.z);
+        this.sfxAt(d.big ? 'bigExplosion' : 'explosion', d.x, d.z);
         for (const h of this.humans) if (Math.hypot(d.x - h.x, d.z - h.z) < 30) this.shake(h, 0.6, 0.4);
         break;
       case 'blocked': this.sfxAt('shieldPop', k.x, k.z); if (isP) this.message(k.forceT > 0 ? 'Campo de força bloqueou!' : 'Escudo bloqueou!', 1.2, 'good', k); break;
@@ -354,19 +419,24 @@ export class Race {
       case 'bump': if (isP && d.impact > 4) { this.sfxFor(k, 'bump'); this.rumble(k, 0.5, 0.3, 120); } break;
       case 'hitKart': {
         if (isP) {
-          const what = { lightning: 'Raio', freezeShot: 'Gelo', tornado: 'Tornado' }[d.item];
+          const what = { lightning: 'Raio', freezeShot: 'Raio congelante', tornado: 'Tornado', fireball: 'Bola de fogo', bomb: 'Bomba', boomerang: 'Bumerangue', energyCannon: 'Canhão', shockwave: 'Onda de choque', meteor: 'Meteoro', globalLightning: 'Raio global' }[d.item];
           this.message(d.by && d.by !== k ? `${what ? what + ' de ' : 'Atingido por '}${d.by.human ? d.by.human.label : d.by.name}!` : 'Ai!', 1.5, 'bad', k);
           this.rumble(k, 1, 0.8, 350); this.shake(k, 0.8, 0.5);
         }
-        if (d.by && d.by.human && d.by !== k) this.message(`Acertou ${k.human ? k.human.label : k.name}! 🎯`, 1.4, 'good', d.by);
-        // a Julia comemora com a própria voz quando acerta alguém
-        if (d.by && d.by !== k && d.by.character.id === 'julia') {
+        // vários acertos no mesmo instante (raio global, onda de choque, bomba): uma mensagem só
+        if (d.by && d.by.human && d.by !== k) {
+          const H = d.by.human;
+          if (H.hitMsg && H.hitMsg.t > 1.2 && this.time - H.hitMsgAt < 0.3) { H.hitMsgN++; H.hitMsg.text = `Acertou ${H.hitMsgN} adversários! 🎯`; }
+          else { H.hitMsgN = 1; H.hitMsgAt = this.time; this.message(`Acertou ${k.human ? k.human.label : k.name}! 🎯`, 1.4, 'good', d.by); H.hitMsg = H.messages[H.messages.length - 1]; }
+        }
+        // Julia e Isabella comemoram com a própria voz quando acertam alguém
+        if (d.by && d.by !== k && d.by.character.voice) {
           let vol = 1, pan = 0;
           if (!d.by.human) {
             const dist = Math.min(...this.humans.map((h) => Math.hypot(h.x - d.by.x, h.z - d.by.z)));
             vol = clamp(1 - dist / 70, 0, 1);
           } else if (this.humans.length > 1) pan = d.by.human.index ? 0.4 : -0.4;
-          if (vol > 0.15) this.audio.playVoice('julia', { volume: vol, pan });
+          if (vol > 0.15) this.audio.playVoice(d.by.character.id, { volume: vol, pan });
         }
         break;
       }
@@ -384,7 +454,11 @@ export class Race {
     for (const e of k.events) {
       switch (e.type) {
         case 'hop': if (isP) this.sfxFor(k, 'hop'); break;
-        case 'jump': if (isP || this.volFor(k.x, k.z) > 0.3) this.sfxAt('jump', k.x, k.z, { volume: e.big ? 1.2 : 0.8 }); break;
+        case 'jump':
+          if (isP || this.volFor(k.x, k.z) > 0.3) this.sfxAt(e.manual ? 'jumpHop' : 'jump', k.x, k.z, { volume: e.big ? 1.2 : 0.9 });
+          if (e.manual) { this.fx.dust(k.x, k.y, k.z, k._dustColor, 4, 0.9); this.fx.groundRing(k.x, k.y + 0.08, k.z, 0xffffff, 2.5, 0.35); }
+          break;
+        case 'jumpLand': this.fx.dust(k.x, k.y, k.z, k._dustColor, 5, 1); if (isP) { this.sfxFor(k, 'land', { volume: 0.6 }); this.rumble(k, 0.25, 0.2, 60); } break;
         case 'bounce': if (isP) this.message('Boing!', 0.7, 'good', k); break;
         case 'driftStart': if (isP) this.sfxFor(k, 'skid'); break;
         case 'driftTier': if (isP) { this.sfxFor(k, 'sparkTier', { f: [0, 900, 1200, 1600][e.tier] }); this.rumble(k, 0.1, 0.3, 60); } break;
@@ -392,7 +466,9 @@ export class Race {
         case 'boost': if (e.kind === 'pad') this.sfxAt('boost', k.x, k.z, { volume: 0.8 }); if (e.kind === 'trick' && isP) this.sfxFor(k, 'miniTurbo'); break;
         case 'trick': if (isP) { this.sfxFor(k, 'sparkTier', { f: 1500 }); this.message('Manobra!', 0.8, 'good', k); } break;
         case 'hit':
-          if (e.kind === 'zap') this.sfxAt('zap', k.x, k.z);
+          if (e.kind === 'zap' || e.kind === 'global') this.sfxAt('zap', k.x, k.z);
+          else if (e.kind === 'burn') this.sfxAt('burn', k.x, k.z);
+          else if (e.kind === 'shock') this.sfxAt('spin', k.x, k.z, { volume: 0.7 });
           else if (e.kind === 'freeze') { /* som no impacto do gelo */ }
           else this.sfxAt('spin', k.x, k.z);
           break;
@@ -527,6 +603,7 @@ export class Race {
       pi.steer = inp.steer();
       pi.driftHeld = inp.pressed('drift');
       pi.driftPressed = inp.justPressed('drift');
+      pi.jumpPressed = inp.justPressed('jump'); // só no aperto: segurar não fica pulando
       if (inp.justPressed('item')) pi.useItem = true;
       pi.throwForward = inp.pressed('throwForward');
       if (inp.justPressed('horn')) { this.sfxFor(k, 'horn', { char: k.character.id }); this._honk(k); }
@@ -541,7 +618,7 @@ export class Race {
       for (const k of this.karts) {
         if (k.ai && (this.running || k.human)) k.ai.update(STEP, this);
         k.step(STEP, this.track, this.obstacles, this.running);
-        if (first) { k.input.driftPressed = false; }
+        if (first) { k.input.driftPressed = false; k.input.jumpPressed = false; }
       }
       this._kartCollisions();
       first = false;
@@ -567,6 +644,7 @@ export class Race {
       for (const h of this.humans) near = Math.min(near, Math.hypot(k.x - h.x, k.z - h.z));
       k.updateVisual(dt, near < 120 ? this.fx : null, this.time);
       if (near < 140) this.trails.update(k, dt, tmp);
+      if (near < 110) this.skids.update(k);
     }
     this._animateWorld(dt);
     const intro = this.state === 'intro' ? this.stateT : 0;
@@ -574,6 +652,7 @@ export class Race {
       const H = k.human;
       H.camRig.update(dt, k, { lookBack: H.lookBack, intro, introCenter: this.introCenter, finished: k.finished });
       if (H.flash > 0) H.flash = Math.max(0, H.flash - dt * 2.5);
+      if (H.distort > 0) H.distort = Math.max(0, H.distort - dt * 1.6);
     }
     this.fx.update(dt, this.player.human.camera, this.renderer.domElement.height);
     this._audio(dt);
@@ -631,10 +710,21 @@ export class Race {
       k.human.camRig.fovScale = aspect > 2.6 ? 0.72 : 1;
       this._markersFor(k);
       this.fx.setView(cam, renderer.domElement.height);
-      // sombras acompanham o jogador desta vista
-      this.sun.position.set(k.x + this.sunOffset.x, this.sunOffset.y, k.z + this.sunOffset.z);
-      this.sun.target.position.set(k.x, 0, k.z);
+      // sombras acompanham o jogador desta vista (centro um pouco à frente, "preso" à grade de texels
+      // para a borda da sombra não tremer quando o kart anda)
+      const ahead = this.shadowExt * 0.35;
+      const tx = (Math.sin(k.heading) * ahead) + k.x, tz = (Math.cos(k.heading) * ahead) + k.z;
+      const texel = (this.shadowExt * 2) / this.sun.shadow.mapSize.x;
+      const sx = Math.round(tx / texel) * texel, sz = Math.round(tz / texel) * texel;
+      this.sun.position.set(sx + this.sunOffset.x, this.sunOffset.y, sz + this.sunOffset.z);
+      this.sun.target.position.set(sx, 0, sz);
       this.sun.target.updateMatrixWorld();
+      // minas: quem colocou vê; os outros só percebem de pertinho (um brilho fraco)
+      for (const e of this.items.entities) {
+        if (e.type !== 'mine') continue;
+        const mine = e.owner === k || !k.human;
+        e.mesh.visible = mine || Math.hypot(e.x - k.x, e.z - k.z) < 9;
+      }
       // nível de detalhe do cenário conforme esta câmera
       if (this.lod) this.lod.update(cam, this.viewFar);
       // neblina: tempestade de areia só fecha a vista de quem está nela
@@ -644,10 +734,17 @@ export class Race {
         fog.far = this.fogBase.far + (110 - this.fogBase.far) * storm;
         fog.color.copy(this.fogBase.color).lerp(this._sandCol || (this._sandCol = new THREE.Color(0xd8b07a)), storm);
       } else if (fog.near !== this.fogBase.near) { fog.near = this.fogBase.near; fog.far = this.fogBase.far; fog.color.copy(this.fogBase.color); }
-      if (multi) { renderer.setViewport(vp.x, vp.y, vp.w, vp.h); renderer.setScissor(vp.x, vp.y, vp.w, vp.h); }
-      renderer.render(this.scene, cam);
+      if (this.post) {
+        const H = k.human;
+        const sn = Math.abs(k.speed) / (k.stats.maxSpeed * k.speedMul);
+        const speedBlur = clamp((sn - 0.92) * 2.5, 0, 0.6) + (k.boosting ? 0.4 : 0);
+        this.post.render(i, cam, vp, { speed: speedBlur, distort: H.distort || 0, time: this.time, flash: H.flash || 0, flashColor: H.flashColor || 0xffffff, darken: this.storm });
+      } else {
+        if (multi) { renderer.setViewport(vp.x, vp.y, vp.w, vp.h); renderer.setScissor(vp.x, vp.y, vp.w, vp.h); }
+        renderer.render(this.scene, cam);
+      }
     });
-    if (multi) {
+    if (multi || this.post) {
       renderer.setScissorTest(false);
       renderer.setViewport(0, 0, size.x, size.y);
     }
@@ -698,6 +795,7 @@ export class Race {
       for (let j = i + 1; j < ks.length; j++) {
         const b = ks[j];
         if (b.respawnT > 0) continue;
+        if (a.ghostT > 0 || b.ghostT > 0) continue; // fantasma atravessa
         const dx = b.x - a.x, dz = b.z - a.z;
         const min = KART_RADIUS * 2 + (a.forceT > 0 || b.forceT > 0 ? 1.2 : 0);
         const d2 = dx * dx + dz * dz;
@@ -810,6 +908,23 @@ export class Race {
     for (const f of s.falls) f.offset.y += dt * 1.4;
     for (const m of s.mist) if (Math.random() < (lowFx ? 0.2 : 0.5)) this.fx.smoke.emit({ x: m.x + (Math.random() - 0.5) * 10, y: 0.5, z: m.z + (Math.random() - 0.5) * 10, vx: (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 2, vz: (Math.random() - 0.5) * 3, life: 2, size: 4, size1: 10, color: 0xffffff, alpha: 0.3, alpha1: 0 });
     if (this.skyGroup.userData.aurora) this.skyGroup.userData.aurora.uniforms.time.value = t;
+    // tempestade do raio global: céu escurece com clarões e volta aos poucos
+    if (this.storm > 0) {
+      this.storm = Math.max(0, this.storm - dt / 3.5);
+      this.stormFlashT -= dt;
+      let flash = 0;
+      if (this.stormFlashT <= 0 && this.storm > 0.25) { this.stormFlashT = 0.25 + Math.random() * 0.6; flash = 1; if (Math.random() < 0.5) this.audio.sfx('thunder', { volume: 0.5 * this.storm }); }
+      const k = this.storm;
+      this.sun.intensity = this.baseLight.sun * (1 - 0.6 * k) + flash * 3;
+      this.hemi.intensity = this.baseLight.hemi * (1 - 0.45 * k) + flash * 1.2;
+      const su = this.skyGroup.children[0].material.uniforms;
+      if (!this._skyBase) this._skyBase = { top: su.top.value.clone(), bottom: su.bottom.value.clone() };
+      const dark = new THREE.Color(0x14162a);
+      su.top.value.copy(this._skyBase.top).lerp(dark, k * 0.85);
+      su.bottom.value.copy(this._skyBase.bottom).lerp(dark, k * 0.7);
+      if (flash) for (const h of this.humans) this.flash(h, 0.25 * k, 0xe8ecff);
+      if (this.storm === 0) { this.sun.intensity = this.baseLight.sun; this.hemi.intensity = this.baseLight.hemi; su.top.value.copy(this._skyBase.top); su.bottom.value.copy(this._skyBase.bottom); }
+    }
     if (s.neonMat) s.neonMat.color.setScalar(0.85 + 0.15 * Math.sin(t * 3)); // néon pisca levemente
     // clima em volta de cada jogador
     const fxDef = this.track.def.fx || {};
@@ -904,10 +1019,16 @@ export class Race {
     if (p.hyperT > 0) effects.push({ id: 'hyper', t: p.hyperT, max: BALANCE.hyper.time });
     if (p.frozenT > 0) effects.push({ id: 'freeze', t: p.frozenT, max: BALANCE.freeze.time, bad: true });
     if (p.zapT > 0) effects.push({ id: 'lightning', t: p.zapT, max: BALANCE.lightning.slow, bad: true });
+    if (p.ghostT > 0) effects.push({ id: 'ghost', t: p.ghostT, max: BALANCE.ghost.time });
+    if (p.reflectT > 0) effects.push({ id: 'reflector', t: p.reflectT, max: BALANCE.reflector.time });
+    if (p.magnetT > 0) effects.push({ id: 'magnet', t: p.magnetT, max: BALANCE.magnet.time });
+    if (p.shrinkT > 0) effects.push({ id: 'globalLightning', t: p.shrinkT, max: BALANCE.globalLightning.time, bad: true });
+    if (p.burnT > 0) effects.push({ id: 'fireball', t: p.burnT, max: 1.6, bad: true });
     return {
       place: p.place, n: this.karts.length, lap: clamp(p.lap, 1, this.laps), laps: this.laps,
       time: this.raceTime, speed: Math.abs(p.speed) * 3.6 * 0.9,
-      item: p.item, itemCount: p.itemCount || 0, roulette: p.rouletteT > 0, driftTier: p.drifting ? p.driftTier : -1,
+      item: p.item, itemCount: p.itemCount || 0, reserve: p.reserve, reserveCount: p.reserveCount || 0, roulette: p.rouletteT > 0 && !p.rollToReserve, rouletteReserve: p.rouletteT > 0 && !!p.rollToReserve,
+      jumpReady: p.grounded && (p.jumpCool || 0) <= 0, driftTier: p.drifting ? p.driftTier : -1,
       boosting: p.boosting, hyper: p.hyperT > 0, shield: p.shieldT > 0, effects, surface: p.surface,
       wrongWay: p.wrongWayT > 1.2 && this.running && !p.finished,
       countdown: this.state === 'countdown' ? Math.ceil(this.stateT) : 0,
@@ -916,7 +1037,7 @@ export class Race {
       lookBack: H ? H.lookBack : false, finished: p.finished,
       timeLeft: (!p.finished && this.deadline !== null) ? Math.max(0, this.deadline - this.raceTime) : null,
       multi: this.humans.length > 1, playerIndex: H ? H.index : 0, kart: p,
-      flash: H ? H.flash || 0 : 0, flashColor: H ? H.flashColor || 0xffffff : 0xffffff,
+      flash: H && !this.post ? H.flash || 0 : 0, flashColor: H ? H.flashColor || 0xffffff : 0xffffff,
     };
   }
 }

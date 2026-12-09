@@ -16,6 +16,8 @@ import { surf } from '../world/surfaces.js';
 import { BALANCE } from '../config.js';
 
 const GRAVITY = 32;
+const JUMP_V = 10;          // pulo: ~1,6 m de altura, ~0,6 s no ar
+const JUMP_COOLDOWN = 0.7;  // tempo no chão antes de poder pular de novo
 export const KART_RADIUS = 1.45;
 const DRIFT_TIERS = [0.8, 1.7, 2.7];
 const DRIFT_BOOST = [0, 0.7, 1.25, 1.9];
@@ -43,11 +45,13 @@ export class Kart {
     this.heading = heading;
     this.speed = 0; this.lateral = 0; this.extX = 0; this.extZ = 0;
     this.yawRate = 0; this.longAccel = 0; this.slip = 0; this.wheelslip = 0;
-    this.grounded = true; this.airT = 0;
+    this.grounded = true; this.airT = 0; this.jumpCool = 0; this.manualJump = false;
     this.steerSmooth = 0;
     this.drifting = false; this.driftDir = 0; this.driftCharge = 0; this.driftTier = 0; this.driftVisual = 0;
     this.boostT = 0; this.boostKind = 'boost'; this.hyperT = 0; this.shieldT = 0; this.spinT = 0; this.spinAngle = 0; this.invulnT = 0;
     this.zapT = 0; this.frozenT = 0; this.forceT = 0; this.speedMultT = 0; this.tornadoT = 0;
+    this.ghostT = 0; this.reflectT = 0; this.shrinkT = 0; this.burnT = 0; this.magnetT = 0; this.itemCool = 0;
+    this.reserve = null; this.reserveCount = 0;
     this.launchT = 0; this.tumble = 0;
     this.trick = false; this.trickSpin = 0; this.airFromRamp = false;
     this.respawnT = 0; this.falling = false;
@@ -70,7 +74,9 @@ export class Kart {
   get fx() { return Math.sin(this.heading); }
   get fz() { return Math.cos(this.heading); }
   get boosting() { return this.boostT > 0 || this.hyperT > 0; }
-  get protectedBy() { return this.forceT > 0 ? 'force' : this.shieldT > 0 ? 'shield' : null; }
+  get protectedBy() { return this.forceT > 0 ? 'force' : this.reflectT > 0 ? 'reflect' : this.shieldT > 0 ? 'shield' : null; }
+  // poderes de proteção/estado não se acumulam: ativar um cancela o outro
+  clearGuards() { this.forceT = 0; this.ghostT = 0; this.reflectT = 0; this.magnetT = 0; }
 
   emit(type, data = {}) {
     this.events.push({ type, ...data });
@@ -88,9 +94,14 @@ export class Kart {
   hit(kind) {
     if (this.respawnT > 0 || this.finished && !this.isPlayer) return 'ignored';
     if (this.hyperT > 0) return 'ignored';
+    // fantasma atravessa tudo, menos o raio global
+    if (this.ghostT > 0 && kind !== 'global') return 'ignored';
     if (this.forceT > 0) { this.emit('forceBlock'); return 'blocked'; }
-    if (this.invulnT > 0) return 'ignored';
-    if (this.shieldT > 0) { this.shieldT = 0; this.invulnT = 0.6; this.emit('shieldPop'); return 'blocked'; }
+    // escudo refletor: os projéteis são devolvidos antes (items.js); aqui ele segura o resto
+    if (this.reflectT > 0) { if (kind === 'global') this.reflectT = 0; this.emit('forceBlock'); return 'blocked'; }
+    if (this.invulnT > 0 && kind !== 'global') return 'ignored';
+    // a bolha comum não segura o raio global (só o campo de força e o escudo refletor)
+    if (this.shieldT > 0 && kind !== 'global') { this.shieldT = 0; this.invulnT = 0.6; this.emit('shieldPop'); return 'blocked'; }
     this.drifting = false; this.driftCharge = 0; this.driftTier = 0;
     this.boostT = 0;
     this.hitCount++;
@@ -104,6 +115,13 @@ export class Kart {
       // choque: perde velocidade e fica mais lento por alguns segundos (sem rodar)
       this.zapT = BALANCE.lightning.slow; this.speed *= BALANCE.lightning.speedKeep;
       this.invulnT = 1.2; this.spinT = 0.25;
+    } else if (kind === 'global') {
+      // raio global: encolhe, perde velocidade e aderência por alguns segundos (controles seguem funcionando)
+      this.shrinkT = BALANCE.globalLightning.time; this.speed *= 0.5; this.spinT = 0.3; this.invulnT = 0.8;
+    } else if (kind === 'burn') {
+      this.burnT = 1.6; this.speed *= 0.45; this.spinT = 0.55; this.invulnT = 1.4;
+    } else if (kind === 'shock') {
+      this.spinT = 0.7; this.speed *= 0.55; this.invulnT = 1.2;
     } else if (kind === 'freeze') {
       this.frozenT = BALANCE.freeze.time; this.speed *= 0.75; this.invulnT = BALANCE.freeze.time + 0.4;
     } else {
@@ -128,6 +146,12 @@ export class Kart {
     if (this.zapT > 0) this.zapT -= dt;
     if (this.frozenT > 0) { this.frozenT -= dt; if (this.frozenT <= 0) this.emit('unfreeze'); }
     if (this.speedMultT > 0) this.speedMultT -= dt;
+    if (this.ghostT > 0) this.ghostT -= dt;
+    if (this.reflectT > 0) this.reflectT -= dt;
+    if (this.shrinkT > 0) this.shrinkT -= dt;
+    if (this.burnT > 0) this.burnT -= dt;
+    if (this.magnetT > 0) this.magnetT -= dt;
+    if (this.itemCool > 0) this.itemCool -= dt;
     if (this.scrapeT > 0) this.scrapeT -= dt;
     if (this.spinT > 0) { this.spinT -= dt; this.spinAngle += dt * (this.launchT > 0 || this.tornadoT > 0 ? 9 : 13) * Math.min(1, this.spinT + 0.3) * (this.zapT > 0 && this.launchT <= 0 ? 0.25 : 1); }
     else this.spinAngle = damp(this.spinAngle, Math.round(this.spinAngle / (Math.PI * 2)) * Math.PI * 2, 8, dt);
@@ -160,6 +184,8 @@ export class Kart {
     if (this.speedMultT > 0) top *= BALANCE.speedMult.topMul;
     if (this.zapT > 0) top *= 0.62;
     if (this.frozenT > 0) top *= BALANCE.freeze.topMul;
+    if (this.shrinkT > 0) top *= BALANCE.globalLightning.topMul;
+    if (this.burnT > 0) top *= 0.8;
     this.top = top;
 
     let throttle = inp.throttle, brake = inp.brake, steer = inp.steer;
@@ -228,9 +254,26 @@ export class Kart {
       this.lateral = s0 * sn2 + l0 * cs;
     }
 
-    // ---- drift
+    // ---- pulo (botão A): impulso real; só no chão, com intervalo entre pulos (sem pulo infinito)
+    if (this.jumpCool > 0 && this.grounded) this.jumpCool -= dt;
+    if (inp.jumpPressed && control) {
+      if (this.grounded && this.jumpCool <= 0 && this.frozenT <= 0) {
+        // numa rampa o pulo soma com a subida (salto mais alto e longo)
+        const onRamp = this.q.onRamp;
+        this.vy = JUMP_V + (onRamp ? 3.5 : 0);
+        this.grounded = false; this.airT = 0;
+        this.airFromRamp = !!onRamp;
+        this.manualJump = true;
+        this.jumpCool = JUMP_COOLDOWN;
+        this.sus.vy += 2.2; // estica a suspensão na saída
+        this.emit('jump', { manual: true, big: !!onRamp });
+      } else if (!this.grounded && this.airFromRamp && !this.trick) {
+        this.trick = true; this.trickSpin = 0; this.emit('trick');
+      }
+    }
+    // ---- drift (botão Y): pequeno quique ao começar
     if (inp.driftPressed && this.grounded && control && sp > 3 && this.frozenT <= 0) {
-      this.vy = 4.2; this.grounded = false; this.emit('hop');
+      this.vy = 3.2; this.grounded = false; this.emit('hop');
     }
     if (inp.driftPressed && !this.grounded && this.airFromRamp && !this.trick && control) {
       this.trick = true; this.trickSpin = 0; this.emit('trick');
@@ -255,7 +298,7 @@ export class Kart {
     // ---- aderência lateral: os pneus puxam o deslizamento para o alvo (0, ou o ângulo do drift)
     if (this.grounded) {
       const targetLat = this.drifting ? -this.driftDir * sp * 0.12 : 0;
-      const grip = this.drifting ? Math.min(9, S.grip * 0.5 + 2) : S.grip * (this.frozenT > 0 ? 0.5 : 1);
+      const grip = (this.drifting ? Math.min(9, S.grip * 0.5 + 2) : S.grip * (this.frozenT > 0 ? 0.5 : 1)) * (this.shrinkT > 0 ? BALANCE.globalLightning.gripMul : 1);
       const before = this.lateral;
       this.lateral = targetLat + (this.lateral - targetLat) * Math.exp(-grip * dt);
       // parte da energia do deslizamento volta para a frente (o pneu redireciona; o resto é "arrasto")
@@ -306,6 +349,7 @@ export class Kart {
         this.y = ground; this.vy = 0; this.grounded = true;
         if (this.trick) { this.giveBoost(0.8, 'trick'); this.emit('trickBoost'); }
         this.trick = false; this.trickSpin = 0; this.airFromRamp = false;
+        if (this.manualJump) { this.manualJump = false; this.emit('jumpLand', { impact }); }
         // aterrissar torto custa velocidade
         const mis = Math.abs(this.lateral) / Math.max(5, sp);
         if (mis > 0.35 && this.speed > 0) this.speed *= 0.88;
@@ -426,7 +470,7 @@ export class Kart {
     this.x = f.x; this.z = f.z; this.heading = f.heading;
     this.y = 4; this.vy = 0; this.grounded = false;
     this.speed = 0; this.lateral = 0; this.extX = 0; this.extZ = 0; this.yawRate = 0;
-    this.invulnT = 2.0; this.spinT = 0; this.frozenT = 0; this.zapT = 0;
+    this.invulnT = 2.0; this.spinT = 0; this.frozenT = 0; this.zapT = 0; this.burnT = 0;
     this.q.index = f.index;
     // não conta como "passou a linha" se reapareceu antes da largada
     this.t = t; this.prevT = t;
@@ -549,6 +593,53 @@ export class Kart {
   _statusVisuals(dt, time, fxSys) {
     const F = this.fxObj;
     const root = this.object;
+    // encolhido pelo raio global (volta ao tamanho com um "pop")
+    const sc = this.shrinkT > 0 ? (this.shrinkT < 0.3 ? 0.6 + (0.3 - this.shrinkT) / 0.3 * 0.4 : 0.6) : 1;
+    if (Math.abs(root.scale.x - sc) > 0.001) root.scale.setScalar(damp(root.scale.x, sc, 12, dt));
+    if (this.shrinkT > 0 && fxSys && Math.random() < 0.5) {
+      const a = Math.random() * Math.PI * 2;
+      fxSys.glow.emit({ x: this.x + Math.cos(a) * 1.2, y: this.y + 0.3 + Math.random(), z: this.z + Math.sin(a) * 1.2, vx: (Math.random() - 0.5) * 3, vy: Math.random() * 2, vz: (Math.random() - 0.5) * 3, life: 0.15, size: 0.7, size1: 0.1, color: 0xffffff, color1: 0xffe14d });
+    }
+    // fantasma: troca os materiais por um material translúcido (por kart, sem afetar os outros)
+    const ghost = this.ghostT > 0;
+    if (ghost !== !!F.ghostOn) {
+      F.ghostOn = ghost;
+      if (!F.ghostMat) F.ghostMat = new THREE.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.28, depthWrite: false, blending: THREE.AdditiveBlending });
+      root.traverse((o) => {
+        if (!o.isMesh || o === this.model.blob || o === this.model.marker) return;
+        if (ghost) { o.userData.realMat = o.material; o.material = F.ghostMat; o.userData.realCast = o.castShadow; o.castShadow = false; }
+        else if (o.userData.realMat) { o.material = o.userData.realMat; o.castShadow = !!o.userData.realCast; delete o.userData.realMat; }
+      });
+    }
+    if (ghost) F.ghostMat.opacity = this.ghostT < 1 ? (Math.floor(time * 10) % 2 ? 0.15 : 0.4) : 0.22 + Math.sin(time * 8) * 0.06;
+    // escudo refletor: esfera espelhada
+    if (this.reflectT > 0) {
+      if (!F.reflect) {
+        F.reflect = new THREE.Mesh(new THREE.SphereGeometry(2.5, 24, 16), new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.05, transparent: true, opacity: 0.35, envMapIntensity: 2.2, depthWrite: false }));
+        F.reflect.position.y = 1.1;
+        F.reflectRing = new THREE.Mesh(new THREE.TorusGeometry(2.55, 0.08, 6, 40), new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+        F.reflect.add(F.reflectRing);
+        root.add(F.reflect);
+      }
+      F.reflect.visible = true;
+      F.reflectRing.rotation.x = time * 2.1; F.reflectRing.rotation.y = time * 1.3;
+      F.reflect.material.opacity = this.reflectT < 1 && Math.floor(time * 10) % 2 ? 0.12 : 0.35;
+    } else if (F.reflect) F.reflect.visible = false;
+    // queimado: chamas e fumaça saindo do kart
+    if (this.burnT > 0 && fxSys) {
+      fxSys.glow.emit({ x: this.x + (Math.random() - 0.5) * 1.5, y: this.y + 0.8, z: this.z + (Math.random() - 0.5) * 1.5, vx: 0, vy: 3 + Math.random() * 2, vz: 0, life: 0.35, size: 1.2, size1: 0.2, color: 0xffd080, color1: 0xff3000 });
+      if (Math.random() < 0.3) fxSys.dust(this.x, this.y + 1, this.z, 0x333333, 1, 0.8);
+    }
+    // ímã: anéis magnéticos girando
+    if (this.magnetT > 0) {
+      if (!F.magnet) {
+        F.magnet = new THREE.Group();
+        for (let i = 0; i < 2; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(3 + i * 1.2, 0.07, 5, 36), new THREE.MeshBasicMaterial({ color: i ? 0xff4d6d : 0x4d8dff, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })); r.rotation.x = Math.PI / 2; F.magnet.add(r); }
+        F.magnet.position.y = 0.6; root.add(F.magnet);
+      }
+      F.magnet.visible = true; F.magnet.rotation.y += dt * 3;
+      F.magnet.children.forEach((r, i) => { r.scale.setScalar(1 + ((time * 1.5 + i * 0.5) % 1) * 0.3); });
+    } else if (F.magnet) F.magnet.visible = false;
     // campo de força: esfera hexagonal pulsante
     if (this.forceT > 0) {
       if (!F.force) {

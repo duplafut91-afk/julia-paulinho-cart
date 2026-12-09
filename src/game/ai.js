@@ -180,6 +180,27 @@ export class AIDriver {
 
     inp.throttle = throttle; inp.brake = brake; inp.steer = steer;
     inp.driftHeld = driftHeld; inp.driftPressed = driftPressed;
+    // pulo para desviar: projétil vindo de frente, mina/bomba/coco no caminho (conforme habilidade)
+    inp.jumpPressed = false;
+    this.jumpCheck = (this.jumpCheck || 0) - dt;
+    if (this.jumpCheck <= 0 && k.grounded && !gapAhead && race.running) {
+      this.jumpCheck = 0.12;
+      let threat = false;
+      for (const e of race.items.incoming(k, 22)) {
+        const vx = e.vx ?? Math.sin(e.heading || 0) * (e.speed || 0), vz = e.vz ?? Math.cos(e.heading || 0) * (e.speed || 0);
+        const dx = k.x - e.x, dz = k.z - e.z, d = Math.hypot(dx, dz);
+        const rel = ((vx - fx * k.speed) * dx + (vz - fz * k.speed) * dz) / (d || 1);
+        if (rel > 8 && d / rel < 0.45 && d / rel > 0.12) threat = true;
+      }
+      for (const it of race.items.groundHazards()) {
+        if (it.type === 'tornado') continue;
+        const dx = it.x - k.x, dz = it.z - k.z;
+        const along = dx * fx + dz * fz, lat = Math.abs(dx * rx + dz * rz);
+        const tt = along / Math.max(8, sp);
+        if (along > 0 && lat < 2.6 && tt > 0.12 && tt < 0.32) threat = true;
+      }
+      if (threat && Math.random() < 0.35 + this.skill * 0.55) inp.jumpPressed = true;
+    }
 
     // itens
     if (k.item && k.rouletteT <= 0) {
@@ -218,6 +239,15 @@ export class AIDriver {
       case 'freeze': use = !!aheadClose || this.itemHeld > 6; break;
       case 'tornado': if (aheadClose && Math.random() < 0.6) { use = true; inp.throwForward = true; } else use = behindClose || this.itemHeld > 6; break;
       case 'teleport': use = (k.q.onMain && !this.track.gapRampAhead(k.t, 80)) && (this.itemHeld > 1.5); break;
+      case 'tripleMissile': use = k.place > 1 || this.itemHeld > 6; break;
+      case 'fireball': case 'energyCannon': use = !!aheadClose || this.itemHeld > 7; break;
+      case 'boomerang': use = !!aheadClose || this.itemHeld > 6; break;
+      case 'bomb': if (aheadClose && Math.random() < 0.6) { use = true; inp.throwForward = true; } else use = behindClose || this.itemHeld > 7; break;
+      case 'shockwave': use = others.filter((o) => Math.hypot(o.x - k.x, o.z - k.z) < 12).length >= 1 || this.itemHeld > 8; break;
+      case 'speedPortal': use = curvAhead < 0.05 && k.q.onMain && !this.track.gapRampAhead(k.t, 60) || this.itemHeld > 6; break;
+      case 'magnet': use = !k.reserve || this.itemHeld > 4; break;
+      case 'ghost': case 'reflector': use = race.items.isTargeted(k) || race.items.incoming(k, 25).length > 0 || behindClose || this.itemHeld > 6; break;
+      case 'globalLightning': case 'meteors': use = this.itemHeld > 2; break;
       default: use = true;
     }
     inp.throwForward = inp.throwForward && use;

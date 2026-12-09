@@ -2,7 +2,8 @@
 
 export const CHARACTERS = [
   { id: 'paulinho', name: 'Paulinho', desc: 'O pai piloto, barba e óculos na cabeça', color: 0xffc928, accent: 0xa9cbe8, skin: 0x7a4a2e, feature: 'paulinho', weight: 4, speed: 0.6, accel: 0.2, handling: 0 },
-  { id: 'julia', name: 'Julia', desc: 'A filha estilosa de óculos rosa', color: 0xfff29a, accent: 0xff6fc4, skin: 0x7e4b2f, feature: 'julia', weight: 2, speed: 0, accel: 0.8, handling: 0.6 },
+  { id: 'julia', name: 'Julia', desc: 'A filha estilosa de óculos rosa', color: 0xfff29a, accent: 0xff6fc4, skin: 0x7e4b2f, feature: 'julia', voice: 'assets/voz-julia.m4a', weight: 2, speed: 0, accel: 0.8, handling: 0.6 },
+  { id: 'isabella', name: 'Isabella', desc: 'A irmã do sorrisão e do cabelão', color: 0xc77dff, accent: 0xffd6f0, skin: 0xb07a58, feature: 'isabella', photo: 'assets/isabella.jpg', voice: 'assets/voz-isabella.m4a', weight: 2, speed: 0.3, accel: 0.5, handling: 0.7 },
   { id: 'rex', name: 'Rex', desc: 'Dinossauro brutamontes', color: 0x3fbf4a, accent: 0xffd23f, skin: 0x58d468, feature: 'dino', weight: 5, speed: 1, accel: -1, handling: -0.5 },
   { id: 'kiko', name: 'Kiko', desc: 'Macaco equilibrado', color: 0xc26a2e, accent: 0xfff1c9, skin: 0x8a4b25, feature: 'monkey', weight: 3, speed: 0, accel: 0, handling: 0 },
   { id: 'nina', name: 'Nina', desc: 'Gata ágil', color: 0x9b5de5, accent: 0xffffff, skin: 0xf2e6ff, feature: 'cat', weight: 1, speed: -0.5, accel: 1.2, handling: 0.6 },
@@ -69,7 +70,20 @@ export const ITEMS = {
   freeze: { name: 'Congelamento', short: 'Gelo', color: '#a8e6ff' },
   teleport: { name: 'Teletransporte', short: 'Teleporte', color: '#d16bff' },
   speedMult: { name: 'Multiplicador de Velocidade', short: 'Vel. x1.25', color: '#ffd23f' },
+  tripleMissile: { name: 'Foguete Triplo', short: 'Foguete x3', color: '#ff4d4d', charges: 3 },
+  fireball: { name: 'Bola de Fogo', short: 'Fogo', color: '#ff7b00' },
+  bomb: { name: 'Bomba Explosiva', short: 'Bomba', color: '#333333' },
+  boomerang: { name: 'Bumerangue', short: 'Bumerangue', color: '#c97a2a' },
+  energyCannon: { name: 'Canhão de Energia', short: 'Canhão', color: '#3ee0ff' },
+  globalLightning: { name: 'Raio Global', short: 'Raio Global', color: '#fff36a', rare: true },
+  shockwave: { name: 'Onda de Choque', short: 'Choque', color: '#b388ff' },
+  speedPortal: { name: 'Portal de Velocidade', short: 'Portal', color: '#06d6a0' },
+  magnet: { name: 'Campo Magnético', short: 'Ímã', color: '#ff4d6d' },
+  ghost: { name: 'Fantasma', short: 'Fantasma', color: '#bfe8ff' },
+  reflector: { name: 'Escudo Refletor', short: 'Refletor', color: '#ffe9a8' },
+  meteors: { name: 'Chuva de Meteoros', short: 'Meteoros', color: '#ff5a1a', rare: true },
 };
+ITEMS.freeze.name = 'Raio Congelante';
 
 // Equilíbrio dos poderes (durações e intensidades). Ajuste aqui sem mexer na lógica.
 // A ideia: quem está atrás recebe itens de recuperação (raio, teleporte, multiplicador),
@@ -87,6 +101,19 @@ export const BALANCE = {
   teleport: { dist: 42, invuln: 1.2 },
   speedMult: { time: 5, topMul: 1.25, accelMul: 1.25 },
   mine: { radius: 3.6, life: 45 },
+  fireball: { speed: 58, life: 4, bounces: 1 },
+  bomb: { fuse: 2.6, radius: 7, launchRadius: 4.5 },
+  boomerang: { range: 60, speed: 62, maxHits: 3 },
+  energyCannon: { speed: 150, life: 1.6 },
+  // raio global: raro, recarga longa; atinge todos menos quem usou; só campo de força / refletor / hiper defendem
+  globalLightning: { time: 3.2, topMul: 0.68, gripMul: 0.6, cooldown: 40 },
+  shockwave: { radius: 14, hitRadius: 7, push: 22 },
+  speedPortal: { ahead: 26, life: 9, boost: 1.5 },
+  magnet: { time: 6, boxRange: 22, pullRange: 11 },
+  ghost: { time: 4 },
+  reflector: { time: 8 },
+  meteors: { time: 6, every: 0.32, cooldown: 22, obstacleLife: 6 },
+  useCooldown: 0.45, // intervalo mínimo entre dois usos de item do mesmo kart
 };
 
 // Probabilidades por faixa de posição (0 = líder, 1 = último)
@@ -94,20 +121,35 @@ export function rollItem(posFrac, mode, ctx = {}) {
   if (mode === 'training') return Math.random() < 0.7 ? 'nitro' : 'superTurbo';
   const p = posFrac;
   const back = Math.max(0, p - 0.45);
+  const ready = (id) => !ctx.cooldown || ctx.cooldown(id);
+  // pesos por posição: líder ganha defesa/armadilha; quem está atrás ganha ataque e recuperação.
+  // Raio global e chuva de meteoros são raros e têm recarga global na corrida.
   const table = [
-    ['coconut', 30 - p * 26],
-    ['mine', 18 - p * 12],
-    ['shield', 16 - p * 6],
-    ['forcefield', 4 + p * 6],
-    ['missile', 6 + p * 20 - Math.max(0, p - 0.8) * 20],
-    ['nitro', 10 + p * 14],
-    ['superTurbo', Math.max(0, (p - 0.2) * 18)],
-    ['speedMult', Math.max(0, (p - 0.25) * 12)],
-    ['freeze', 3 + p * 8],
-    ['tornado', 4 + (1 - Math.abs(p - 0.5) * 2) * 5],
-    ['teleport', back * 22],
-    ['lightning', ctx.lightningReady === false ? 0 : Math.max(0, (p - 0.6) * 22)],
-    ['hyper', Math.max(0, (p - 0.5) * 34)],
+    ['coconut', 26 - p * 22],
+    ['mine', 15 - p * 10],
+    ['bomb', 8 - p * 4],
+    ['shield', 14 - p * 6],
+    ['reflector', 4 + p * 3],
+    ['forcefield', 3 + p * 5],
+    ['ghost', 3 + p * 4],
+    ['missile', 5 + p * 16 - Math.max(0, p - 0.8) * 15],
+    ['tripleMissile', Math.max(0, (p - 0.35) * 14)],
+    ['fireball', 6 + p * 6],
+    ['boomerang', 5 + p * 5],
+    ['energyCannon', 2 + p * 7],
+    ['nitro', 9 + p * 12],
+    ['superTurbo', Math.max(0, (p - 0.2) * 16)],
+    ['speedMult', Math.max(0, (p - 0.25) * 10)],
+    ['speedPortal', 2 + p * 5],
+    ['magnet', 2 + p * 3],
+    ['shockwave', 3 + (1 - Math.abs(p - 0.5) * 2) * 5],
+    ['freeze', 3 + p * 6],
+    ['tornado', 3 + (1 - Math.abs(p - 0.5) * 2) * 4],
+    ['teleport', back * 20],
+    ['lightning', (ctx.lightningReady === false || !ready('lightning')) ? 0 : Math.max(0, (p - 0.6) * 18)],
+    ['globalLightning', ready('globalLightning') ? Math.max(0, (p - 0.55) * 7) : 0],
+    ['meteors', ready('meteors') ? Math.max(0, (p - 0.3) * 4) : 0],
+    ['hyper', Math.max(0, (p - 0.5) * 30)],
   ];
   let total = 0;
   for (const [, w] of table) total += Math.max(0, w);

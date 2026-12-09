@@ -7,7 +7,7 @@
 // - Modo de captura para o assistente de remapeamento.
 
 import {
-  ACTION_IDS, ACTIONS, standardProfile, genericProfile, hatDirections, KEYBOARD_DEFAULT,
+  ACTION_IDS, ACTIONS, standardProfile, genericProfile, hatDirections, KEYBOARD_DEFAULT, PROFILE_VERSION,
 } from './bindings.js';
 import { clamp } from '../util.js';
 
@@ -27,6 +27,12 @@ export class InputManager {
     this.listeners = { connect: [], disconnect: [], any: [] };
     this.keys = new Set();
     this.keyBindings = settings.keyboard || KEYBOARD_DEFAULT;
+    if (!this.keyBindings.jump) {
+      // teclado salvo antes do pulo existir: Espaço passa a pular
+      this.keyBindings.jump = ['Space', 'KeyJ'];
+      this.keyBindings.drift = (this.keyBindings.drift || []).filter((k) => k !== 'Space');
+      if (!this.keyBindings.drift.length) this.keyBindings.drift = ['ShiftLeft', 'KeyK'];
+    }
     this.state = {};
     for (const id of ACTION_IDS) {
       this.state[id] = { value: 0, pressed: false, just: false, released: false, lastEdge: 0, held: 0, repeatT: 0, repeatFire: false };
@@ -92,12 +98,23 @@ export class InputManager {
 
   _ensureProfile(gp) {
     const b = this.settings.bindings;
+    const fresh = () => ({ auto: true, v: PROFILE_VERSION, mapping: gp.mapping, actions: gp.mapping === 'standard' ? standardProfile() : genericProfile(gp) });
     if (!b[gp.id]) {
-      b[gp.id] = {
-        auto: true,
-        mapping: gp.mapping,
-        actions: gp.mapping === 'standard' ? standardProfile() : genericProfile(gp),
-      };
+      b[gp.id] = fresh();
+    } else if ((b[gp.id].v || 1) < PROFILE_VERSION) {
+      // novo padrão de botões: Y = drift, A = pular. Perfil automático é refeito;
+      // perfil personalizado: o pulo herda o botão do antigo drift e o drift vai para o da buzina.
+      const old = b[gp.id];
+      if (old.auto) b[gp.id] = fresh();
+      else {
+        const a = old.actions;
+        const oldDrift = a.drift, oldHorn = a.horn;
+        a.jump = oldDrift && oldDrift.length ? [oldDrift[0]] : (gp.mapping === 'standard' ? standardProfile() : genericProfile(gp)).jump;
+        a.drift = oldHorn && oldHorn.length ? oldHorn : a.drift;
+        a.horn = (gp.mapping === 'standard' ? standardProfile() : genericProfile(gp)).horn;
+        old.v = PROFILE_VERSION;
+      }
+      this.onSettingsChanged && this.onSettingsChanged();
     } else {
       // Completa ações que possam faltar (versões futuras)
       const def = gp.mapping === 'standard' ? standardProfile() : genericProfile(gp);
